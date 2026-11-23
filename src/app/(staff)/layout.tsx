@@ -11,7 +11,7 @@ import { Toaster } from "@/components/Toaster";
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const user = await requireStaff();
-  const [p, badges, c] = await Promise.all([permsFor(user), badgesFor(user.id), getCompany()]);
+  const [p, badges, c] = await Promise.all([permsFor(user), badgesFor(user.id, user.role), getCompany()]);
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <Suspense fallback={null}><ActivityBar /></Suspense>

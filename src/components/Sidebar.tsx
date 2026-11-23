@@ -6,7 +6,7 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 
-export type Badges = { lateTasks: number; unreadMessages: number; unreadNotifs: number; teamRequests: number };
+export type Badges = { lateTasks: number; unreadMessages: number; unreadNotifs: number; teamRequests: number; gearRequests: number };
 
 /** Emoji de chaque rubrique (plus parlant que des pictogrammes au trait). */
 const EMOJI: Record<string, string> = {
@@ -56,7 +56,7 @@ export function Sidebar({ user, mail, badges: initial, show }: {
     ...(show.accounting ? [{ href: "/comptabilite", label: "Comptabilité", icon: "chart" }] : []),
     ...(show.signatures ? [{ href: "/contrats", label: "Contrats", icon: "pen" }, { href: "/signatures", label: "Signatures", icon: "signature" }] : []),
     { href: "/galeries", label: "Galeries", icon: "camera" },
-    { href: "/materiel", label: "Matériel", icon: "box" },
+    { href: "/materiel", label: "Matériel", icon: "box", badge: "gearRequests", badgeColor: "bg-amber-500" },
     { href: "/preparer", label: "Préparation", icon: "clipboard" },
     ...(show.questionnaires ? [{ href: "/questionnaires", label: "Questionnaires", icon: "form" }] : []),
     { href: "/parametres", label: "Paramètres", icon: "settings" },

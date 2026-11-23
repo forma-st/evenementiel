@@ -800,3 +800,24 @@ model HelperInvite {
   @@unique([requestId, helperId])
   @@index([token])
 }
+
+// Demande de matériel par un membre de l'équipe, à valider et préparer
+model GearRequest {
+  id              String    @id @default(cuid())
+  requesterId     String
+  dossierId       String?   // prestation concernée (sinon : prêt pour un usage du membre)
+  purpose         String?
+  startDate       String
+  startTime       String    @default("10:00")
+  endDate         String
+  endTime         String    @default("18:00")
+  items           String    // JSON [{ id, qty }]
+  notes           String?
+  status          String    @default("DEMANDE") // DEMANDE | ACCEPTEE | REFUSEE
+  answer          String?
+  resultDossierId String?
+  createdAt       DateTime  @default(now())
+  answeredAt      DateTime?
+
+  @@index([status, createdAt])
+}

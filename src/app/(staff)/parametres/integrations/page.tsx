@@ -81,6 +81,8 @@ export default async function Integrations() {
       <Card title="Formulaire de demande et disponibilités" actions={<Status on labelOn="Actif" />}>
         <p className="text-sm text-slate-600">Lien à mettre sur votre site : <a href={`${base}/demande`} target="_blank" className="text-link-600 hover:underline">{base}/demande</a> <CopyLink url={`${base}/demande`} /></p>
         <p className="mt-2 text-sm text-slate-600">Chaque demande crée le client, la prestation « Demande » et déclenche vos automatisations (accusé de réception, questionnaire, tâche de rappel).</p>
+        <p className="mt-3 text-sm text-slate-600">Questionnaire de location guidé (matériel recommandé et estimation) : <a href={`${base}/location`} target="_blank" className="text-link-600 hover:underline">{base}/location</a> <CopyLink url={`${base}/location`} /></p>
+        <p className="mt-1 text-xs text-slate-500">À intégrer dans votre site : <code className="rounded bg-slate-100 px-1">{`<iframe src="${base}/location" style="width:100%;height:1400px;border:0"></iframe>`}</code>. Le matériel proposé suit les règles « proposition automatique » de chaque article et les tarifs à la journée du parc.</p>
         <p className="mt-2 text-xs text-slate-500">Disponibilité d&apos;une date pour votre site : <code>{base}/api/disponibilite?date=2027-06-12</code> renvoie <code>{"{ available: true }"}</code>.</p>
       </Card>
       <Card title="Automatisations quotidiennes" actions={<Status on={!!process.env.CRON_SECRET} labelOn="Planifiées" labelOff="À configurer" />}>

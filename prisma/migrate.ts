@@ -119,6 +119,17 @@ async function main() {
     console.log(`${n} formule(s) et option(s) 2026 ajoutées au catalogue.`);
   });
 
+  await once("seed.gear.rates.v1", async () => {
+    // tarifs de location à la journée, bas de fourchette du marché (packs sono 24 h ≈ 90 € pour 100 personnes)
+    const rates: [string, number][] = [["enceinte active", 35], ["caisson", 40], ["batterie", 30], ["micro", 10], ["contrôleur", 40], ["par 64", 8], ["lyre", 25], ["fumée", 40], ["photobooth", 250], ["façade", 20]];
+    let n = 0;
+    for (const e of await db.equipment.findMany({ where: { dailyRate: null } })) {
+      const r = rates.find(([k]) => e.name.toLowerCase().includes(k));
+      if (r) { await db.equipment.update({ where: { id: e.id }, data: { dailyRate: r[1] } }); n++; }
+    }
+    console.log(`${n} tarif(s) de location à la journée renseigné(s).`);
+  });
+
   await once("seed.automations.prep.v1", async () => {
     if (await db.automationRule.findFirst({ where: { name: "J-3 : liste de préparation du matériel" } })) return;
     await db.automationRule.create({

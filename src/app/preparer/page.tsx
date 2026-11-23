@@ -19,7 +19,7 @@ export default async function PrepIndex() {
         <Link href="/" className="text-sm opacity-80">← Tableau de bord</Link>
         <h1 className="mt-2 text-2xl font-semibold">📋 Préparation du matériel</h1>
         <p className="text-sm opacity-80">Touchez une prestation pour cocher son matériel.</p>
-        <Link href="/materiel/sortie" className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-[#fff] px-4 py-3 font-semibold text-[#1d55c0] shadow-lg">🤝 Prêter du matériel</Link>
+        <div className="mt-4 grid grid-cols-2 gap-2"><Link href="/materiel/sortie" className="flex items-center justify-center gap-2 rounded-2xl bg-[#fff] px-3 py-3 text-sm font-semibold text-[#1d55c0] shadow-lg">🤝 Prêter</Link><Link href="/materiel/demande" className="flex items-center justify-center gap-2 rounded-2xl bg-[rgba(255,255,255,.18)] px-3 py-3 text-sm font-semibold text-[#fff] ring-1 ring-[rgba(255,255,255,.4)]">📨 Demander</Link></div>
       </header>
       <div className="space-y-3 p-4">
         {toPrepare.length === 0 && <p className="py-10 text-center text-slate-500">Rien à préparer dans les 3 prochaines semaines.</p>}

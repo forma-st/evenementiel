@@ -198,3 +198,20 @@ export async function disableTwoFactor(_: Res, f: FormData): Promise<Res> {
   revalidatePath("/parametres/compte");
   return { ok: "Vérification en deux étapes désactivée." };
 }
+
+/** Déconnecte un utilisateur de tous ses appareils (vue des accès). */
+export async function revokeUserSessions(id: string) {
+  await requireAdmin();
+  await db.user.update({ where: { id }, data: { sessionVersion: { increment: 1 } } });
+  revalidatePath("/parametres/acces");
+}
+
+/** Active / désactive un compte depuis la vue des accès (clients compris). */
+export async function toggleUserAccess(id: string) {
+  const me = await requireAdmin();
+  if (id === me.id) return;
+  const u = await db.user.findUnique({ where: { id }, select: { active: true } });
+  if (!u) return;
+  await db.user.update({ where: { id }, data: { active: !u.active, ...(u.active ? { sessionVersion: { increment: 1 } } : {}) } });
+  revalidatePath("/parametres/acces");
+}
