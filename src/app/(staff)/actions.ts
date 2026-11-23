@@ -12,6 +12,7 @@ import { sendMail } from "@/lib/mail";
 import { refreshInvoiceStatus } from "@/lib/invoiceStatus";
 import { equipmentAvailability } from "@/lib/equipment";
 import { parseGear } from "@/lib/gearPick";
+import { canSeeFinance, pickDossierEntity } from "@/lib/entities";
 import { nextReference } from "@/lib/reference";
 import { INTERNAL_CLIENT, eventKind, isGearOnly } from "@/lib/presta";
 import type { Field } from "@/lib/questionnaire";
@@ -214,7 +215,7 @@ export async function createDossier(_: DossierFormState, f: FormData): Promise<D
   }
   if (loan) { data.amount = null; data.depositPercent = 0; data.cautionAmount = null; }
   const d = await db.dossier.create({
-    data: { ...data, clientId, reference: await nextReference(), equipment: picked.items.length ? { create: picked.items.map((i) => ({ equipmentId: i.id, quantity: i.qty })) } : undefined },
+    data: { ...data, clientId, entityId: await pickDossierEntity(user.id, s(f, "entityId"), f.get("shared") === "on"), shared: f.get("shared") === "on", reference: await nextReference(), equipment: picked.items.length ? { create: picked.items.map((i) => ({ equipmentId: i.id, quantity: i.qty })) } : undefined },
   });
   if (d.assigneeId !== user.id) await notify([d.assigneeId], { type: "TASK", title: loan ? `${user.name} vous prête du matériel : « ${d.title} »` : `${user.name} vous a confié la prestation « ${d.title} »`, link: `/prestations/${d.id}` }, user.id);
   await db.activity.create({ data: { dossierId: d.id, userId: user.id, kind: "STATUS", body: loan ? `Prêt créé (${picked.items.length} matériel(s))` : gear ? `Location créée (${picked.items.length} matériel(s))` : "Prestation créée" } });
@@ -238,6 +239,7 @@ export async function updateDossier(id: string, _: DossierFormState, f: FormData
     where: { id },
     data: {
       ...data, clientId,
+      ...(f.has("entityId") && (await canSeeFinance(user, before)) ? { entityId: await pickDossierEntity(user.id, s(f, "entityId"), f.get("shared") === "on", id), shared: f.get("shared") === "on" } : {}),
       services: keep("services"), setupTime: keep("setupTime"), guests: keep("guests"), venueName: keep("venueName"), venueAddress: keep("venueAddress"),
       venueCity: keep("venueCity"), venueContact: keep("venueContact"), source: keep("source"), priority: keep("priority"), amount: keep("amount"),
       depositPercent: keep("depositPercent"), cautionAmount: keep("cautionAmount"), dueDate: keep("dueDate"), lostReason: keep("lostReason"),

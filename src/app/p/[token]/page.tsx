@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getEntity } from "@/lib/entities";
 import { db } from "@/lib/db";
 import { Logo } from "@/components/Logo";
 import { getCompany } from "@/lib/company";
@@ -17,9 +18,11 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   if (token.length < 20) notFound();
   const p = await db.payment.findFirst({ where: { token }, include: { dossier: { include: { client: true, payments: { orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }] } } } } });
   if (!p) notFound();
-  const c = await getCompany();
+  const inv = p.invoiceId ? await db.invoice.findUnique({ where: { id: p.invoiceId }, select: { entityId: true } }) : null;
+  const c = await getEntity(inv?.entityId ?? p.dossier?.entityId ?? null);
   const d = p.dossier;
-  const online = isStripeConfigured();
+  // paiement en ligne : le compte Stripe configuré est celui de l'entreprise principale
+  const online = isStripeConfigured() && c.primary;
   const others = d?.payments.filter((x) => x.id !== p.id) ?? [];
   return (
     <div className="min-h-screen px-4 py-10">

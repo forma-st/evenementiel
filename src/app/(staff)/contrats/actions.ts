@@ -66,7 +66,7 @@ export async function generateContract(_: GenState, f: FormData): Promise<GenSta
   if (!signers.length) return { error: "Ajoutez au moins un signataire." };
   const quoteId = s(f, "quoteId");
 
-  const pdf = await buildContractPdf(title, body, quoteId);
+  const pdf = await buildContractPdf(title, body, quoteId, s(f, "dossierId"));
   const days = Math.min(90, Math.max(1, Number(s(f, "expiresInDays")) || 15));
   const r = await db.signatureRequest.create({
     data: {

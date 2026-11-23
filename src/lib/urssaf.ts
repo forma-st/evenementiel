@@ -1,4 +1,5 @@
 import { cache } from "react";
+import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { fromParis, parisParts } from "./format";
 
@@ -85,8 +86,9 @@ export function currentPeriodId(freq: UrssafSettings["frequency"], d = new Date(
 }
 
 /** Chiffre d'affaires encaissé (paiements reçus) entre deux dates. Les avoirs remboursés sont saisis en paiements négatifs. */
-export async function turnoverBetween(start: Date, end: Date) {
-  const a = await db.payment.aggregate({ where: { paidAt: { gte: start, lt: end } }, _sum: { amount: true } });
+/** CA encaissé sur la période ; `scope` limite aux paiements d'une entité (voir paymentScope). */
+export async function turnoverBetween(start: Date, end: Date, scope: Prisma.PaymentWhereInput = {}) {
+  const a = await db.payment.aggregate({ where: { AND: [{ paidAt: { gte: start, lt: end } }, scope] }, _sum: { amount: true } });
   return r2(a._sum.amount ?? 0);
 }
 

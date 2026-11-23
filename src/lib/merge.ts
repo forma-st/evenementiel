@@ -1,4 +1,5 @@
 import { ensurePlanToken } from "./plan";
+import { getEntity } from "./entities";
 import { db } from "./db";
 import { getCompany } from "./company";
 import { paymentToken } from "./stripe";
@@ -72,7 +73,7 @@ export async function varsForDossier(dossierId: string): Promise<MergeVars> {
       payments: { where: { paidAt: null, amount: { gt: 0 } }, orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }], take: 1 },
     },
   });
-  const c = await getCompany();
+  const c = await getEntity(d.entityId);
   const q = d.quotes.find((x) => x.status === "ACCEPTE") ?? d.quotes.find((x) => x.status !== "REFUSE") ?? null;
   const lines = q ? parseLines(q.lines) : [];
   const t = q ? totals(lines, q.discount) : null;

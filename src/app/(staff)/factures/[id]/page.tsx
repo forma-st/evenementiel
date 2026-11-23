@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { canSeeDoc, getEntity } from "@/lib/entities";
+import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { pagePerm } from "@/lib/permissions";
@@ -19,8 +20,10 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const inv = await db.invoice.findUnique({ where: { id }, include: { client: true, dossier: true, quote: true, payments: { orderBy: { createdAt: "asc" } } } });
   if (!inv) notFound();
+  const me = await requireStaff();
+  if (!(await canSeeDoc(me.id, inv))) redirect("/factures?acces=associe");
   const [c, pa, credits, origin] = await Promise.all([
-    getCompany(), getEinvoiceSettings(),
+    getEntity(inv.entityId), getEinvoiceSettings(),
     db.invoice.findMany({ where: { creditOfId: id }, select: { id: true, number: true, status: true } }),
     inv.creditOfId ? db.invoice.findUnique({ where: { id: inv.creditOfId }, select: { id: true, number: true } }) : null,
   ]);

@@ -12,7 +12,12 @@ export type DossierFormState = { error?: string } | null;
 
 const hm = (d: Date | null | undefined) => (d ? `${String(parisParts(d).h).padStart(2, "0")}:${String(parisParts(d).min).padStart(2, "0")}` : "");
 
-export function DossierForm({ action, dossier, clients, users, defaultClientId, defaultType, submit }: {
+export type EntityOpt = { id: string; name: string; owner: string; mine: boolean };
+
+export function DossierForm({ action, dossier, clients, users, defaultClientId, defaultType, submit, entities = [], finance = true }: {
+  entities?: EntityOpt[];
+  finance?: boolean; // l'utilisateur peut-il régler « facturé par » (prestation à lui, ou en commun)
+
   action: (s: DossierFormState, f: FormData) => Promise<DossierFormState>;
   dossier?: Dossier;
   clients: { id: string; name: string }[];
@@ -123,6 +128,7 @@ export function DossierForm({ action, dossier, clients, users, defaultClientId, 
 
       <section className="card grid gap-4 p-6 sm:grid-cols-2">
         <h2 className="font-semibold sm:col-span-2">Suivi</h2>
+        {entities.length > 1 && !loan && finance && <BillingFields entities={entities} dossier={dossier} />}
         <Field label="Statut">
           <select key={dossier ? "s" : type} name="status" defaultValue={dossier?.status ?? (loan ? "CONFIRME" : gear ? "OPTION" : "DEMANDE")} className="input">
             {DOSSIER_STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
@@ -166,3 +172,19 @@ export function DossierForm({ action, dossier, clients, users, defaultClientId, 
   );
 }
 
+
+/** « Facturé par » et « prestation en commun » (associés indépendants). */
+function BillingFields({ entities, dossier }: { entities: EntityOpt[]; dossier?: Dossier }) {
+  const [shared, setShared] = useState(dossier?.shared ?? false);
+  const mine = entities.filter((e) => e.mine);
+  const [entityId, setEntityId] = useState(dossier?.entityId ?? mine[0]?.id ?? entities[0].id);
+  const list = shared ? entities : entities.filter((e) => e.mine || e.id === entityId);
+  return (
+    <div className="grid gap-3 rounded-xl bg-brand-50/50 p-3 ring-1 ring-brand-100 sm:col-span-2 sm:grid-cols-2">
+      <label className="block"><span className="label">Facturé par</span>
+        <select name="entityId" value={entityId} onChange={(e) => setEntityId(e.target.value)} className="input">{list.map((e) => <option key={e.id} value={e.id}>{e.name}{e.owner ? ` (${e.owner})` : ""}</option>)}</select>
+      </label>
+      <label className="flex items-start gap-2 pt-6 text-sm"><input type="checkbox" name="shared" checked={shared} onChange={(e) => setShared(e.target.checked)} className="mt-0.5 h-4 w-4 accent-brand-600" /> <span><b>Prestation en commun</b><span className="block text-xs text-slate-500">Devis, échéances et factures visibles par les deux associés ; celui qui facture peut être l&apos;un ou l&apos;autre.</span></span></label>
+    </div>
+  );
+}

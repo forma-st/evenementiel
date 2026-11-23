@@ -9,7 +9,7 @@ import { nextReference } from "@/lib/reference";
 import { syncPrestationEvent } from "@/lib/prestaSync";
 import { runAutomations } from "@/lib/automations";
 import { totals, type QuoteLine } from "@/lib/quotes";
-import { getCompany } from "@/lib/company";
+import { getEntity, nextQuoteNumber, pickEntity } from "@/lib/entities";
 import { sendMail } from "@/lib/mail";
 import { baseUrl, render, varsForDossier } from "@/lib/merge";
 import { sendPlanLink } from "@/app/music-actions";
@@ -18,7 +18,7 @@ export type MeetingInput = {
   clientId?: string; name?: string; phone?: string; email?: string;
   eventType: string; date?: string; start?: string; end?: string; venue?: string; city?: string; guests?: number;
   services: string[]; packId?: string; optionIds: string[]; budget?: number; music?: string; notes?: string;
-  status: "DEMANDE" | "OPTION"; makeQuote: boolean; sendPlan: boolean; questionnaireId?: string; automations: boolean;
+  status: "DEMANDE" | "OPTION"; entityId?: string; shared?: boolean; makeQuote: boolean; sendPlan: boolean; questionnaireId?: string; automations: boolean;
 };
 const str = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
 
@@ -44,7 +44,7 @@ export async function createFromMeeting(i: MeetingInput): Promise<{ error?: stri
   const notes = [str(i.notes, 3000), i.music ? `Musique : ${str(i.music, 1500)}` : ""].filter(Boolean).join("\n\n") || null;
   const d = await db.dossier.create({
     data: {
-      reference: await nextReference(), title: `${eventKind(i.eventType).label} — ${cl.name}`, clientId, assigneeId: u.id, status: i.status === "OPTION" ? "OPTION" : "DEMANDE",
+      reference: await nextReference(), title: `${eventKind(i.eventType).label} — ${cl.name}`, clientId, assigneeId: u.id, status: i.status === "OPTION" ? "OPTION" : "DEMANDE", entityId: await pickEntity(u.id, i.entityId), shared: !!i.shared,
       eventType: eventKind(i.eventType).id, eventStart: start, eventEnd: end, venueName: str(i.venue, 200) || null, venueCity: str(i.city, 120) || null, guests,
       services: (i.services ?? []).filter((x) => /^[A-Z]{2,12}$/.test(x)).join(","), amount: Number(i.budget) > 0 ? Number(i.budget) : null, description: notes, source: "Rendez-vous",
     },
@@ -57,13 +57,11 @@ export async function createFromMeeting(i: MeetingInput): Promise<{ error?: stri
     const ids = [i.packId, ...(i.optionIds ?? [])].filter((x): x is string => typeof x === "string" && !!x).slice(0, 30);
     const items = await db.catalogItem.findMany({ where: { id: { in: ids }, active: true } });
     if (items.length) {
-      const c = await getCompany();
+      const c = await getEntity(d.entityId);
       const lines: QuoteLine[] = ids.map((id) => items.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => !!x).map((x) => ({ label: x.label, description: x.description ?? undefined, quantity: 1, unit: x.unit, unitPrice: x.unitPrice, vatRate: c.vatExempt ? 0 : x.vatRate }));
       const t = totals(lines, 0);
-      const year = new Date().getFullYear();
-      const last = await db.quote.findFirst({ where: { number: { startsWith: `DEV-${year}-` } }, orderBy: { number: "desc" }, select: { number: true } });
-      const number = `DEV-${year}-${String((last?.number ? Number(last.number.split("-")[2]) || 0 : 0) + 1).padStart(4, "0")}`;
-      await db.quote.create({ data: { clientId, dossierId: d.id, label: `${eventKind(d.eventType).label}${guests ? ` — ${guests} invités` : ""}`, number, token: randomBytes(18).toString("base64url"), lines: JSON.stringify(lines), totalHT: t.totalHT, totalTTC: t.totalTTC, depositPercent: d.depositPercent, validUntil: new Date(Date.now() + 30 * 864e5) } });
+      const number = await nextQuoteNumber(d.entityId);
+      await db.quote.create({ data: { entityId: d.entityId, clientId, dossierId: d.id, label: `${eventKind(d.eventType).label}${guests ? ` — ${guests} invités` : ""}`, number, token: randomBytes(18).toString("base64url"), lines: JSON.stringify(lines), totalHT: t.totalHT, totalTTC: t.totalTTC, depositPercent: d.depositPercent, validUntil: new Date(Date.now() + 30 * 864e5) } });
       await db.activity.create({ data: { dossierId: d.id, userId: u.id, kind: "QUOTE", body: `Devis ${number} préparé en brouillon (${lines.length} ligne(s))` } });
     }
   }

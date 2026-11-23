@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { requirePerm } from "@/lib/permissions";
-import { getCompany } from "@/lib/company";
+import { canSeeDoc, canSeeFinance, getEntity, pickEntity } from "@/lib/entities";
+import { ForbiddenError } from "@/lib/permissions";
 import { type QuoteLine, parseLines, totals } from "@/lib/quotes";
 import { buildInvoiceFiles, buyerSnapshot, sellerSnapshot, INVOICE_KINDS } from "@/lib/invoices";
 import { refreshInvoiceStatus } from "@/lib/invoiceStatus";
@@ -21,9 +22,14 @@ async function guard(what = "gérer les factures") {
   await requirePerm(u, "canCreateQuotes", what);
   return u;
 }
+/** La facture doit appartenir à une entité de l'utilisateur, ou à une prestation en commun. */
+async function assertInvoice(userId: string, id: string) {
+  const inv = await db.invoice.findUniqueOrThrow({ where: { id }, select: { entityId: true, dossierId: true } });
+  if (!(await canSeeDoc(userId, inv))) throw new ForbiddenError("accéder à cette facture (elle appartient à un associé)");
+}
 
-async function amounts(lines: QuoteLine[], discount: number) {
-  const c = await getCompany();
+async function amounts(lines: QuoteLine[], discount: number, entityId: string | null) {
+  const c = await getEntity(entityId);
   const ls = c.vatExempt ? lines.map((l) => ({ ...l, vatRate: 0 })) : lines;
   const t = totals(ls, discount);
   return { lines: ls, totalHT: t.totalHT, totalTVA: t.vat, totalTTC: t.totalTTC };
@@ -38,18 +44,19 @@ async function depositsInvoiced(dossierId: string | null, quoteId: string | null
 
 /** Brouillon de facture depuis une échéance : acompte (échéances intermédiaires) ou facture finale (dernière échéance / solde). */
 export async function invoiceFromPayment(paymentId: string) {
-  await guard();
+  const u = await guard();
   const p = await db.payment.findUniqueOrThrow({ where: { id: paymentId }, include: { dossier: { include: { quotes: { orderBy: { createdAt: "desc" } }, payments: { orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }] } } } } });
   if (p.invoiceId) redirect(`/factures/${p.invoiceId}`);
   const d = p.dossier;
   if (!d) return;
+  if (!(await canSeeFinance(u, d))) throw new ForbiddenError("facturer cette prestation (elle est facturée par un associé)");
   const q = d.quotes.find((x) => x.status === "ACCEPTE") ?? d.quotes[0] ?? null;
   const last = d.payments[d.payments.length - 1]?.id === p.id || /solde/i.test(p.label);
-  const c = await getCompany();
+  const c = await getEntity(d.entityId);
   const serviceDate = d.eventStart;
   let data;
   if (last && q) {
-    const a = await amounts(parseLines(q.lines), q.discount);
+    const a = await amounts(parseLines(q.lines), q.discount, d.entityId);
     data = { kind: "FACTURE", label: q.label, lines: JSON.stringify(a.lines), discount: q.discount, deducted: await depositsInvoiced(d.id, q.id), totalHT: a.totalHT, totalTVA: a.totalTVA, totalTTC: a.totalTTC };
   } else {
     const rate = c.vatExempt ? 0 : parseLines(q?.lines ?? "[]")[0]?.vatRate ?? 20;
@@ -57,24 +64,26 @@ export async function invoiceFromPayment(paymentId: string) {
     const line: QuoteLine = { label: `${p.label} — ${eventKind(d.eventType).label}${d.eventStart ? ` du ${date(d.eventStart)}` : ""}`, description: q ? `Selon devis ${q.number} accepté (total ${eur(q.totalTTC)} TTC)` : undefined, quantity: 1, unitPrice: ht, vatRate: rate, unit: "forfait" };
     data = { kind: "ACOMPTE", label: `${p.label} — ${d.title}`, lines: JSON.stringify([line]), discount: 0, deducted: 0, totalHT: ht, totalTVA: r2(p.amount - ht), totalTTC: p.amount };
   }
-  const inv = await db.invoice.create({ data: { ...data, clientId: d.clientId, dossierId: d.id, quoteId: q?.id ?? null, serviceDate, dueDate: p.dueDate } });
+  const inv = await db.invoice.create({ data: { ...data, entityId: q?.entityId ?? d.entityId, clientId: d.clientId, dossierId: d.id, quoteId: q?.id ?? null, serviceDate, dueDate: p.dueDate } });
   await db.payment.update({ where: { id: p.id }, data: { invoiceId: inv.id } });
   redirect(`/factures/${inv.id}`);
 }
 
 /** Brouillon de facture complète depuis un devis (sans échéancier). */
 export async function invoiceFromQuote(quoteId: string) {
-  await guard();
+  const u = await guard();
   const q = await db.quote.findUniqueOrThrow({ where: { id: quoteId }, include: { dossier: true } });
-  const a = await amounts(parseLines(q.lines), q.discount);
+  if (!(await canSeeDoc(u.id, q))) throw new ForbiddenError("facturer ce devis (il appartient à un associé)");
+  const a = await amounts(parseLines(q.lines), q.discount, q.entityId);
   const inv = await db.invoice.create({
-    data: { kind: "FACTURE", label: q.label, clientId: q.clientId, dossierId: q.dossierId, quoteId: q.id, lines: JSON.stringify(a.lines), discount: q.discount, deducted: await depositsInvoiced(q.dossierId, q.id), totalHT: a.totalHT, totalTVA: a.totalTVA, totalTTC: a.totalTTC, serviceDate: q.dossier?.eventStart ?? null },
+    data: { kind: "FACTURE", entityId: q.entityId, label: q.label, clientId: q.clientId, dossierId: q.dossierId, quoteId: q.id, lines: JSON.stringify(a.lines), discount: q.discount, deducted: await depositsInvoiced(q.dossierId, q.id), totalHT: a.totalHT, totalTVA: a.totalTVA, totalTTC: a.totalTTC, serviceDate: q.dossier?.eventStart ?? null },
   });
   redirect(`/factures/${inv.id}`);
 }
 
 export async function saveInvoice(id: string | null, _: InvoiceFormState, f: FormData): Promise<InvoiceFormState> {
-  try { await guard(); } catch (e) { return { error: (e as Error).message }; }
+  let u;
+  try { u = await guard(); if (id) await assertInvoice(u.id, id); } catch (e) { return { error: (e as Error).message }; }
   let lines: QuoteLine[] = [];
   try { lines = JSON.parse(String(f.get("lines") || "[]")); } catch { return { error: "Lignes invalides" }; }
   lines = lines.filter((l) => l.label && l.quantity > 0);
@@ -82,10 +91,11 @@ export async function saveInvoice(id: string | null, _: InvoiceFormState, f: For
   if (!clientId) return { error: "Choisissez un client." };
   if (!lines.length) return { error: "Ajoutez au moins une ligne." };
   const discount = Math.max(0, Number((s(f, "discount") ?? "0").replace(",", ".")) || 0);
-  const a = await amounts(lines, discount);
+  const entityId = await pickEntity(u.id, s(f, "entityId"), s(f, "dossierId"));
+  const a = await amounts(lines, discount, entityId);
   const due = s(f, "dueDate"), svc = s(f, "serviceDate");
   const data = {
-    clientId, dossierId: s(f, "dossierId"), label: s(f, "label") || "Facture", lines: JSON.stringify(a.lines), discount,
+    clientId, dossierId: s(f, "dossierId"), entityId, label: s(f, "label") || "Facture", lines: JSON.stringify(a.lines), discount,
     totalHT: a.totalHT, totalTVA: a.totalTVA, totalTTC: a.totalTTC, notes: s(f, "notes"),
     dueDate: due ? fromParis(due, "12:00") : null, serviceDate: svc ? fromParis(svc, "12:00") : null,
   };
@@ -101,12 +111,15 @@ export async function saveInvoice(id: string | null, _: InvoiceFormState, f: For
 
 /** Émission : numéro définitif (suite continue par année), coordonnées figées, plus de modification possible. */
 async function issue(id: string) {
-  const c = await getCompany();
+  const draft = await db.invoice.findUniqueOrThrow({ where: { id }, select: { entityId: true } });
+  const c = await getEntity(draft.entityId);
   await db.$transaction(async (tx) => {
     const inv = await tx.invoice.findUniqueOrThrow({ where: { id }, include: { client: true } });
     if (inv.status !== "BROUILLON") return;
     const y = new Date().getFullYear();
-    const prefix = inv.kind === "AVOIR" ? `AV-${y}-` : `FA-${y}-`;
+    // suite continue propre à chaque émetteur (FA-2026-0001, FA-SL-2026-0001…)
+    const code = c.code ? `${c.code}-` : "";
+    const prefix = inv.kind === "AVOIR" ? `AV-${code}${y}-` : `FA-${code}${y}-`;
     const last = await tx.invoice.findFirst({ where: { number: { startsWith: prefix } }, orderBy: { number: "desc" }, select: { number: true } });
     const n = (last?.number ? Number(last.number.slice(prefix.length)) || 0 : 0) + 1;
     const buyer = buyerSnapshot(inv.client);
@@ -125,13 +138,15 @@ async function issue(id: string) {
 }
 
 export async function issueInvoice(id: string) {
-  await guard("émettre des factures");
+  const u0 = await guard("émettre des factures");
+  await assertInvoice(u0.id, id);
   await issue(id);
   revalidatePath(`/factures/${id}`);
 }
 
 export async function deleteInvoiceDraft(id: string) {
-  await guard();
+  const u0 = await guard();
+  await assertInvoice(u0.id, id);
   const inv = await db.invoice.findUniqueOrThrow({ where: { id } });
   if (inv.status !== "BROUILLON") return;
   await db.payment.updateMany({ where: { invoiceId: id }, data: { invoiceId: null } });
@@ -141,17 +156,19 @@ export async function deleteInvoiceDraft(id: string) {
 
 /** Avoir total : annule la facture (elle ne peut pas être supprimée). */
 export async function creditInvoice(id: string) {
-  await guard();
+  const u0 = await guard();
+  await assertInvoice(u0.id, id);
   const inv = await db.invoice.findUniqueOrThrow({ where: { id } });
   if (!["EMISE", "PAYEE"].includes(inv.status)) return;
   const av = await db.invoice.create({
-    data: { kind: "AVOIR", label: `Avoir sur la facture ${inv.number}`, clientId: inv.clientId, dossierId: inv.dossierId, quoteId: inv.quoteId, creditOfId: inv.id, lines: inv.lines, discount: inv.discount, totalHT: inv.totalHT, totalTVA: inv.totalTVA, totalTTC: inv.totalTTC, serviceDate: inv.serviceDate, notes: inv.status === "PAYEE" ? "Remboursement à effectuer au client." : null },
+    data: { kind: "AVOIR", entityId: inv.entityId, label: `Avoir sur la facture ${inv.number}`, clientId: inv.clientId, dossierId: inv.dossierId, quoteId: inv.quoteId, creditOfId: inv.id, lines: inv.lines, discount: inv.discount, totalHT: inv.totalHT, totalTVA: inv.totalTVA, totalTTC: inv.totalTTC, serviceDate: inv.serviceDate, notes: inv.status === "PAYEE" ? "Remboursement à effectuer au client." : null },
   });
   redirect(`/factures/${av.id}`);
 }
 
 export async function setEinvoiceStatus(id: string, status: string) {
-  await guard();
+  const u0 = await guard();
+  await assertInvoice(u0.id, id);
   await db.invoice.update({ where: { id }, data: { einvoiceStatus: status, einvoiceAt: status === "DEPOSEE" ? new Date() : null } });
   revalidatePath(`/factures/${id}`);
   revalidatePath("/factures");
@@ -159,9 +176,10 @@ export async function setEinvoiceStatus(id: string, status: string) {
 
 export async function sendInvoice(id: string, f: FormData) {
   const u = await guard("envoyer des factures");
+  await assertInvoice(u.id, id);
   const { pdf, fileName, inv } = await buildInvoiceFiles(id);
   if (!inv.number) return;
-  const c = await getCompany();
+  const c = await getEntity(inv.entityId);
   const net = (c.vatExempt ? inv.totalHT : inv.totalTTC) - inv.deducted;
   const to = s(f, "to") || inv.client.email || "";
   const text = `Bonjour ${inv.client.name},
@@ -178,9 +196,10 @@ ${u.name} — ${c.name}`;
 
 /** Enregistre un règlement de la facture (crée l'encaissement correspondant, qui alimente le livre des recettes). */
 export async function recordInvoicePayment(id: string, f: FormData) {
-  await guard();
+  const u0 = await guard();
+  await assertInvoice(u0.id, id);
   const inv = await db.invoice.findUniqueOrThrow({ where: { id }, include: { payments: true } });
-  const c = await getCompany();
+  const c = await getEntity(inv.entityId);
   const net = r2((c.vatExempt ? inv.totalHT : inv.totalTTC) - inv.deducted);
   const already = inv.payments.filter((p) => p.paidAt).reduce((a, p) => a + p.amount, 0);
   const amount = Number((s(f, "amount") ?? String(net - already)).replace(",", ".")) || 0;

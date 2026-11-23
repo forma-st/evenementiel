@@ -1,6 +1,7 @@
 import { AFRelationship, PDFDocument, PDFName, PDFString } from "pdf-lib";
 import { db } from "./db";
-import { getCompany, getLogo, type Company } from "./company";
+import { type Company } from "./company";
+import { getEntity } from "./entities";
 import { type QuoteLine, lineDiscount, lineNet, netUnit, parseLines, totals } from "./quotes";
 import { date, TZ } from "./format";
 import { eventKind } from "./presta";
@@ -108,7 +109,7 @@ export async function embedFacturX(pdf: Uint8Array, xml: string, number: string)
 /** PDF + XML d'une facture (les factures émises utilisent les coordonnées figées à l'émission). */
 export async function buildInvoiceFiles(id: string) {
   const inv = await db.invoice.findUniqueOrThrow({ where: { id }, include: { client: true, dossier: true, quote: { select: { number: true } } } });
-  const c = await getCompany();
+  const c = await getEntity(inv.entityId);
   const seller: PartySnapshot = inv.seller ? JSON.parse(inv.seller) : sellerSnapshot(c);
   const buyer: PartySnapshot = inv.buyer ? JSON.parse(inv.buyer) : buyerSnapshot(inv.client);
   const lines = parseLines(inv.lines);
@@ -124,10 +125,10 @@ export async function buildInvoiceFiles(id: string) {
       credited: credited ? `${credited.number} du ${date(credited.issueDate)}` : null,
     },
     c,
-    await getLogo(),
+    c.logo,
     await documentStyle(),
   );
-  const xml = facturXml({ number, kind: inv.kind, issueDate: inv.issueDate ?? new Date(), dueDate: inv.dueDate, serviceDate: inv.serviceDate, label: inv.label, lines, discount: inv.discount, deducted: inv.deducted, notes: inv.notes, seller, buyer, vatExempt, iban: c.iban, quoteNumber: inv.quote?.number });
+  const xml = facturXml({ number, kind: inv.kind, issueDate: inv.issueDate ?? new Date(), dueDate: inv.dueDate, serviceDate: inv.serviceDate, label: inv.label, lines, discount: inv.discount, deducted: inv.deducted, notes: inv.notes, seller, buyer, vatExempt, iban: (inv.seller ? (JSON.parse(inv.seller) as { iban?: string }).iban : undefined) ?? c.iban, quoteNumber: inv.quote?.number });
   const full = inv.number ? await embedFacturX(pdf, xml, number) : pdf;
   return { pdf: full, xml, fileName: `${inv.kind === "AVOIR" ? "avoir" : "facture"}-${number}`, inv };
 }

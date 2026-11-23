@@ -215,19 +215,23 @@ export async function runScheduled(now = new Date()) {
   }
   // rappel de déclaration URSSAF (7 jours avant la date limite, une fois par période)
   try {
-    const { getUrssaf, periodsOfYear, periodOf, turnoverBetween } = await import("./urssaf");
-    const st = await getUrssaf();
-    const y = new Date().getFullYear();
-    for (const p of [...periodsOfYear(y - 1, st.frequency, st.creationDate), ...periodsOfYear(y, st.frequency, st.creationDate)].map((x) => periodOf(x.id))) {
-      if (p.end > now || p.deadline < now || p.deadline.getTime() - now.getTime() > 7 * 864e5) continue;
-      if (await db.urssafDeclaration.findUnique({ where: { period: p.id } })) continue;
-      const key = `urssaf.reminder.${p.id}`;
-      if (await db.setting.findUnique({ where: { key } })) continue;
-      await db.setting.create({ data: { key, value: now.toISOString() } });
-      const ca = await turnoverBetween(p.start, p.end);
-      const managers = await db.user.findMany({ where: { role: { in: ["ADMIN", "MANAGER"] }, active: true }, select: { id: true } });
-      await notify(managers.map((m) => m.id), { type: "SYSTEM", title: `📊 Déclaration URSSAF ${p.label} à faire avant le ${p.deadline.toLocaleDateString("fr-FR")}`, body: `Chiffre d'affaires encaissé : ${ca.toLocaleString("fr-FR")} €`, link: "/comptabilite" });
-      details.push(`rappel URSSAF ${p.id}`);
+    const { periodsOfYear, periodOf, turnoverBetween } = await import("./urssaf");
+    const { urssafOf, paymentScope, primaryEntity } = await import("./entities");
+    const prim = await primaryEntity();
+    // une déclaration par associé : chacun est prévenu pour sa propre micro-entreprise
+    for (const ent of await db.billingEntity.findMany()) {
+      const st = await urssafOf(ent.id);
+      const y = new Date().getFullYear();
+      for (const p of [...periodsOfYear(y - 1, st.frequency, st.creationDate), ...periodsOfYear(y, st.frequency, st.creationDate)].map((x) => periodOf(x.id))) {
+        if (p.end > now || p.deadline < now || p.deadline.getTime() - now.getTime() > 7 * 864e5) continue;
+        if (await db.urssafDeclaration.findFirst({ where: { period: p.id, entityId: ent.id } })) continue;
+        const key = ent.id === prim.id ? `urssaf.reminder.${p.id}` : `urssaf.reminder.${ent.id}.${p.id}`;
+        if (await db.setting.findUnique({ where: { key } })) continue;
+        await db.setting.create({ data: { key, value: now.toISOString() } });
+        const ca = await turnoverBetween(p.start, p.end, await paymentScope(ent.id));
+        await notify([ent.ownerId], { type: "SYSTEM", title: `📊 Déclaration URSSAF ${p.label} à faire avant le ${p.deadline.toLocaleDateString("fr-FR")}`, body: `Chiffre d'affaires encaissé : ${ca.toLocaleString("fr-FR")} €`, link: "/comptabilite" });
+        details.push(`rappel URSSAF ${p.id}`);
+      }
     }
   } catch (e) {
     console.error("Rappel URSSAF :", e);

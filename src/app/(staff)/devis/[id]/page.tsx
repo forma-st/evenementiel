@@ -1,7 +1,8 @@
 import { requireStaff } from "@/lib/auth";
+import { canSeeDoc, getEntity } from "@/lib/entities";
 import { pagePerm } from "@/lib/permissions";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { Back, Badge, Card, PageHeader } from "@/components/ui";
 import { date, dateTime, eur, quoteStatus } from "@/lib/format";
@@ -22,7 +23,9 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const q = await db.quote.findUnique({ where: { id }, include: { client: true, dossier: true, signatures: { select: { id: true, title: true, status: true, createdAt: true }, orderBy: { createdAt: "desc" } } } });
   if (!q) notFound();
-  const c = await getCompany();
+  const me = await requireStaff();
+  if (!(await canSeeDoc(me.id, q))) redirect("/devis?acces=associe");
+  const c = await getEntity(q.entityId);
   const lines = parseLines(q.lines);
   const t = totals(lines, q.discount);
   const total = c.vatExempt ? t.totalHT : t.totalTTC;

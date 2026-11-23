@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
-import { ACTIVITIES, getUrssaf, ratesOf } from "@/lib/urssaf";
+import { ACTIVITIES, ratesOf } from "@/lib/urssaf";
+import { myEntity, urssafOf } from "@/lib/entities";
 import { getEinvoiceSettings, PLATFORMS } from "@/lib/einvoice";
 import { saveAccountingSettings } from "../../comptabilite/actions";
 
@@ -8,8 +9,9 @@ export const metadata = { title: "Comptabilité" };
 
 export default async function AccountingSettings() {
   const u = await requireStaff();
-  if (u.role !== "ADMIN" && u.role !== "MANAGER") redirect("/parametres");
-  const [s, e] = await Promise.all([getUrssaf(), getEinvoiceSettings()]);
+  const entityId = await myEntity(u.id);
+  if (!entityId) redirect("/parametres/facturation?compta=1");
+  const [s, e] = await Promise.all([urssafOf(entityId), getEinvoiceSettings()]);
   const r = ratesOf({ ...s, versementLiberatoire: true });
   return (
     <form action={saveAccountingSettings} className="space-y-6">

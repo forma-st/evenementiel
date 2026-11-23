@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
-import { requirePerm } from "@/lib/permissions";
+import { ForbiddenError, requirePerm } from "@/lib/permissions";
+import { canSeeDoc, nextQuoteNumber, pickEntity } from "@/lib/entities";
 import { type QuoteLine, totals } from "@/lib/quotes";
 import { runAutomations } from "@/lib/automations";
 import { acceptQuote } from "@/lib/quoteAccept";
@@ -22,11 +23,10 @@ const s = (f: FormData, k: string) => {
 };
 const num = (v: string | null, d = 0) => (v == null ? d : Number(v.replace(",", ".")) || d);
 
-async function nextNumber() {
-  const year = new Date().getFullYear();
-  const last = await db.quote.findFirst({ where: { number: { startsWith: `DEV-${year}-` } }, orderBy: { number: "desc" }, select: { number: true } });
-  const n = last?.number ? Number(last.number.split("-")[2]) || 0 : 0;
-  return `DEV-${year}-${String(n + 1).padStart(4, "0")}`;
+/** Le devis doit appartenir à une entité de l'utilisateur, ou à une prestation en commun. */
+async function assertQuote(userId: string, id: string) {
+  const q = await db.quote.findUniqueOrThrow({ where: { id }, select: { entityId: true, dossierId: true } });
+  if (!(await canSeeDoc(userId, q))) throw new ForbiddenError("accéder à ce devis (il appartient à un associé)");
 }
 
 function readForm(f: FormData) {
@@ -68,12 +68,15 @@ export async function saveQuote(id: string | null, _: QuoteFormState, f: FormDat
   const r = readForm(f);
   if ("error" in r) return { error: r.error };
   let quoteId = id;
+  const entityId = await pickEntity(user.id, s(f, "entityId"), r.data.dossierId);
   if (id) {
+    await assertQuote(user.id, id);
     const q = await db.quote.findUniqueOrThrow({ where: { id } });
     if (q.status === "ACCEPTE") return { error: "Un devis accepté ne peut plus être modifié : dupliquez-le." };
-    await db.quote.update({ where: { id }, data: r.data });
+    // l'émetteur ne change plus une fois le devis envoyé (sa numérotation en dépend)
+    await db.quote.update({ where: { id }, data: { ...r.data, ...(q.status === "BROUILLON" && q.entityId !== entityId ? { entityId, number: await nextQuoteNumber(entityId) } : {}) } });
   } else {
-    const q = await db.quote.create({ data: { ...r.data, number: await nextNumber(), token: randomBytes(18).toString("base64url") } });
+    const q = await db.quote.create({ data: { ...r.data, entityId, number: await nextQuoteNumber(entityId), token: randomBytes(18).toString("base64url") } });
     quoteId = q.id;
     if (q.dossierId) {
       await db.activity.create({ data: { dossierId: q.dossierId, userId: user.id, kind: "QUOTE", body: `Devis ${q.number} « ${q.label} » créé` } });
@@ -106,6 +109,7 @@ async function sendQuoteInternal(id: string, user: { id: string; name: string; e
 
 export async function sendQuote(id: string, f: FormData) {
   const user = await requireStaff();
+  await assertQuote(user.id, id);
   await requirePerm(user, "canCreateQuotes", "envoyer des devis");
   await sendQuoteInternal(id, user, f.get("email") === "on");
   revalidatePath(`/devis/${id}`);
@@ -113,6 +117,7 @@ export async function sendQuote(id: string, f: FormData) {
 
 export async function setQuoteStatus(id: string, status: string) {
   const user = await requireStaff();
+  await assertQuote(user.id, id);
   await requirePerm(user, "canViewQuotes", "gérer les devis");
   if (status === "ACCEPTE") await acceptQuote(id, user, `(saisi par ${user.name})`);
   else {
@@ -124,12 +129,13 @@ export async function setQuoteStatus(id: string, status: string) {
 
 export async function duplicateQuote(id: string) {
   const user = await requireStaff();
+  await assertQuote(user.id, id);
   await requirePerm(user, "canCreateQuotes", "créer des devis");
   const q = await db.quote.findUniqueOrThrow({ where: { id } });
   const c = await db.quote.create({
     data: {
       clientId: q.clientId, dossierId: q.dossierId, label: q.label, lines: q.lines, discount: q.discount, depositPercent: q.depositPercent, notes: q.notes,
-      totalHT: q.totalHT, totalTTC: q.totalTTC, validUntil: new Date(Date.now() + 30 * 864e5), number: await nextNumber(), token: randomBytes(18).toString("base64url"),
+      totalHT: q.totalHT, totalTTC: q.totalTTC, validUntil: new Date(Date.now() + 30 * 864e5), entityId: q.entityId, number: await nextQuoteNumber(q.entityId), token: randomBytes(18).toString("base64url"),
     },
   });
   redirect(`/devis/${c.id}/modifier`);
@@ -137,6 +143,7 @@ export async function duplicateQuote(id: string) {
 
 export async function deleteQuote(id: string) {
   const user = await requireStaff();
+  await assertQuote(user.id, id);
   await requirePerm(user, "canCreateQuotes", "supprimer des devis");
   const q = await db.quote.findUniqueOrThrow({ where: { id } });
   if (q.status !== "BROUILLON") return;

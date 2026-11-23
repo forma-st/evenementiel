@@ -9,9 +9,10 @@ import { saveInvoice } from "../actions";
 export const metadata = { title: "Nouvelle facture" };
 
 export default async function NewInvoice({ searchParams }: { searchParams: Promise<{ clientId?: string; dossierId?: string }> }) {
-  await pagePerm(await requireStaff(), "canCreateQuotes");
+  const u = await requireStaff();
+  await pagePerm(u, "canCreateQuotes");
   const sp = await searchParams;
-  const [data, c] = await Promise.all([quoteFormData(), getCompany()]);
+  const [data, c] = await Promise.all([quoteFormData(u.id), getCompany()]);
   return (
     <div className="max-w-5xl">
       <Back href="/factures">Factures</Back>

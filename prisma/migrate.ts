@@ -156,6 +156,16 @@ async function main() {
     console.log(`Catalogue nettoyé : ${off} doublon(s) masqué(s), ordre et options client mis à jour.`);
   });
 
+  await once("seed.entities.v1", async () => {
+    // entité principale = Paramètres › Entreprise, rattachée au premier administrateur ; l'existant lui appartient
+    const admin = await db.user.findFirst({ where: { role: "ADMIN" }, orderBy: { createdAt: "asc" }, select: { id: true } });
+    if (!admin) return;
+    const prim = (await db.billingEntity.findFirst({ where: { primary: true } })) ?? (await db.billingEntity.create({ data: { ownerId: admin.id, primary: true, code: "" } }));
+    const w = { where: { entityId: null }, data: { entityId: prim.id } };
+    const n = [await db.dossier.updateMany(w), await db.quote.updateMany(w), await db.invoice.updateMany(w), await db.expense.updateMany(w), await db.urssafDeclaration.updateMany(w)].reduce((a, r) => a + r.count, 0);
+    console.log(`Entité de facturation principale créée ; ${n} élément(s) rattaché(s).`);
+  });
+
   await once("seed.automations.prep.v1", async () => {
     if (await db.automationRule.findFirst({ where: { name: "J-3 : liste de préparation du matériel" } })) return;
     await db.automationRule.create({

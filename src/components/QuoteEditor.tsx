@@ -9,19 +9,29 @@ type CatalogOpt = { id: string; category: string; categoryLabel: string; label: 
 const empty = (vat: number): Line => ({ label: "", description: "", quantity: 1, unitPrice: 0, vatRate: vat, unit: "forfait" });
 const eur = (n: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(n);
 
-export function QuoteEditor({ action, clients, dossiers, catalog, initial, vatExempt, mode = "quote" }: {
+type Ent = { id: string; name: string; owner: string; vatExempt: boolean; mine: boolean };
+
+export function QuoteEditor({ action, clients, dossiers, catalog, initial, vatExempt: vatDefault, mode = "quote", entities = [] }: {
+  entities?: Ent[];
   mode?: "quote" | "invoice";
   action: (s: QuoteFormState, f: FormData) => Promise<QuoteFormState>;
   clients: { id: string; name: string }[];
-  dossiers: { id: string; label: string; clientId: string; title: string }[];
+  dossiers: { id: string; label: string; clientId: string; title: string; entityId?: string | null; shared?: boolean }[];
   catalog: CatalogOpt[];
   vatExempt: boolean;
-  initial?: { label?: string; clientId?: string; dossierId?: string; lines?: Line[]; discount?: number; depositPercent?: number; notes?: string | null; validUntil?: string; dueDate?: string; serviceDate?: string; isNew: boolean };
+  initial?: { entityId?: string | null; label?: string; clientId?: string; dossierId?: string; lines?: Line[]; discount?: number; depositPercent?: number; notes?: string | null; validUntil?: string; dueDate?: string; serviceDate?: string; isNew: boolean };
 }) {
-  const defVat = vatExempt ? 0 : 20;
   const [state, run, pending] = useActionState(action, null);
   const [clientId, setClientId] = useState(initial?.clientId ?? "");
   const [dossierId, setDossierId] = useState(initial?.dossierId ?? "");
+  // émetteur : ses propres entités, ou celle d'une prestation en commun
+  const dos = dossiers.find((d) => d.id === dossierId);
+  const choices = entities.filter((e) => e.mine || (dos?.shared && dos.entityId === e.id));
+  const [entityId, setEntityId] = useState(initial?.entityId ?? (dos?.entityId && choices.some((c) => c.id === dos.entityId) ? dos.entityId : choices[0]?.id ?? ""));
+  useEffect(() => { if (dos?.entityId && choices.some((c) => c.id === dos.entityId) && initial?.isNew) setEntityId(dos.entityId); }, [dossierId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ent = entities.find((e) => e.id === entityId);
+  const vatExempt = ent ? ent.vatExempt : vatDefault;
+  const defVat = vatExempt ? 0 : 20;
   const [label, setLabel] = useState(initial?.label ?? (dossiers.find((d) => d.id === initial?.dossierId)?.title ?? ""));
   const [lines, setLines] = useState<Line[]>(initial?.lines?.length ? initial.lines : [empty(defVat)]);
   const [discount, setDiscount] = useState(initial?.discount ?? 0);
@@ -48,7 +58,8 @@ export function QuoteEditor({ action, clients, dossiers, catalog, initial, vatEx
 
   return (
     <form action={run} className="space-y-6">
-      <input type="hidden" name="lines" value={JSON.stringify(lines)} />
+      <input type="hidden" name="lines" value={JSON.stringify(vatExempt ? lines.map((l) => ({ ...l, vatRate: 0 })) : lines)} />
+      <input type="hidden" name="entityId" value={entityId} />
       <div className="card grid gap-4 p-6 sm:grid-cols-2">
         <label className="block sm:col-span-2">
           <span className="label">{mode === "invoice" ? "Objet de la facture *" : "Objet du devis *"}</span>
@@ -61,6 +72,12 @@ export function QuoteEditor({ action, clients, dossiers, catalog, initial, vatEx
             {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
+        {choices.length > 1 && (
+          <label className="block sm:col-span-2">
+            <span className="label">{mode === "invoice" ? "Facture émise par" : "Devis émis par"}</span>
+            <select value={entityId} onChange={(e) => setEntityId(e.target.value)} className="input">{choices.map((e) => <option key={e.id} value={e.id}>{e.name}{e.owner ? ` (${e.owner})` : ""}</option>)}</select>
+          </label>
+        )}
         <label className="block">
           <span className="label">Prestation liée</span>
           <select name="dossierId" value={dossierId} onChange={(e) => { setDossierId(e.target.value); if (!label) setLabel(dossiers.find((d) => d.id === e.target.value)?.title ?? ""); }} className="input">

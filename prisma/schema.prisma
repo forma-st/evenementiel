@@ -120,6 +120,8 @@ model Dossier {
   checkin       String?  // JSON : état des lieux de retour { at, by, items: [{ id, qty, returned, damaged, note }], notes, damages }
   equipment   DossierEquipment[]
   musicPlan   MusicPlan?
+  entityId    String?  // qui facture (entité de facturation)
+  shared      Boolean  @default(false) // prestation en commun : finances visibles par tous les associés
   optionRequests OptionRequest[]
   payments    Payment[]
   galleries   Gallery[]
@@ -186,6 +188,7 @@ model Quote {
   @@index([dossierId])
   @@index([clientId])
   @@index([status, issuedAt])
+  entityId         String?  // entité qui émet le devis
 }
 
 model Questionnaire {
@@ -628,6 +631,7 @@ model Invoice {
 
   @@index([dossierId])
   @@index([clientId])
+  entityId    String?   // entité qui émet la facture
 }
 
 // Dépenses (pré-comptabilité, justificatifs)
@@ -645,12 +649,13 @@ model Expense {
   createdAt DateTime @default(now())
 
   @@index([date])
+  entityId  String?
 }
 
 // Déclarations de chiffre d'affaires URSSAF (micro-entreprise)
 model UrssafDeclaration {
   id          String    @id @default(cuid())
-  period      String    @unique // 2026-11 (mensuelle) ou 2026-T4 (trimestrielle)
+  period      String    // 2026-11 (mensuelle) ou 2026-T4 (trimestrielle), une par entité
   turnover    Float     // CA encaissé déclaré
   contributions Float   // cotisations sociales calculées
   cfp         Float     @default(0)
@@ -659,6 +664,9 @@ model UrssafDeclaration {
   paidAt      DateTime?
   reference   String?
   createdAt   DateTime  @default(now())
+  entityId    String?
+
+  @@index([period, entityId])
 }
 
 // Limitation des tentatives (connexion, codes d'accès, formulaires publics)
@@ -854,4 +862,16 @@ model InvestOffer {
   price     Float      // prix unitaire TTC
   used      Boolean    @default(false) // occasion
   checkedAt DateTime   @default(now())
+}
+
+// Entité de facturation : chaque associé indépendant (son SIRET, sa numérotation, son IBAN, sa compta)
+model BillingEntity {
+  id        String   @id @default(cuid())
+  ownerId   String   @unique // l'associé qui facture sous cette entité
+  primary   Boolean  @default(false) // l'entreprise principale (Paramètres › Entreprise)
+  code      String   @default("") // préfixe de numérotation (ex. « SL » → DEV-SL-2026-0001)
+  profile   String   @default("{}") // JSON : nom, SIRET, adresse, IBAN, TVA… (sauf entité principale)
+  logo      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

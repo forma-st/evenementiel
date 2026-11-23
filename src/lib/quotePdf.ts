@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { getCompany, getLogo } from "./company";
+import { getEntity } from "./entities";
 import { quoteToPdf } from "./pdf";
 import { parseLines } from "./quotes";
 import { eventKind, servicesLabel } from "./presta";
@@ -12,6 +12,7 @@ const fullDate = (d: Date) => new Intl.DateTimeFormat("fr-FR", { weekday: "long"
 export async function buildQuotePdf(quoteId: string) {
   const q = await db.quote.findUniqueOrThrow({ where: { id: quoteId }, include: { client: true, dossier: true } });
   const d = q.dossier;
+  const ent = await getEntity(q.entityId ?? d?.entityId ?? null);
   const pdf = await quoteToPdf(
     {
       label: q.label, number: q.number, issuedAt: q.issuedAt, validUntil: q.validUntil, lines: parseLines(q.lines),
@@ -23,8 +24,8 @@ export async function buildQuotePdf(quoteId: string) {
         guests: d.guests, services: servicesLabel(d.services),
       } : null,
     },
-    await getCompany(),
-    await getLogo(),
+    ent,
+    ent.logo,
     await getPdfStyle(),
   );
   return { pdf, fileName: `devis-${q.number ?? q.id}.pdf`, quote: q };

@@ -52,8 +52,10 @@ function weekStartMinus(today: Date) {
 
 const SENT = ["ENVOYE", "ACCEPTE", "REFUSE", "EXPIRE"];
 
-export async function dashboardStats(memberId: string | null, period: PeriodId) {
-  const f = memberFilters(memberId);
+export async function dashboardStats(memberId: string | null, period: PeriodId, quoteScope: Prisma.QuoteWhereInput = {}) {
+  const m = memberFilters(memberId);
+  // chiffres de devis : seulement ceux de ses entités et des prestations en commun
+  const f = { ...m, quote: { AND: [m.quote, quoteScope] } as Prisma.QuoteWhereInput };
   const { start, end, prevStart, prevEnd } = periodRange(period);
   const today = startOfDay();
   const inRange = (a: Date, b: Date) => ({ gte: a, lt: b });
@@ -123,13 +125,14 @@ export async function dashboardStats(memberId: string | null, period: PeriodId) 
 }
 
 /** Tableau par membre de l'équipe sur la période. */
-export async function teamTable(period: PeriodId) {
+export async function teamTable(period: PeriodId, quoteScope: Prisma.QuoteWhereInput = {}) {
   const { start, end } = periodRange(period);
   const users = await db.user.findMany({ where: { role: { not: "CLIENT" }, active: true }, select: { id: true, name: true, jobTitle: true }, orderBy: { name: "asc" } });
   const today = startOfDay();
   return Promise.all(
     users.map(async (u) => {
-      const f = memberFilters(u.id);
+      const m = memberFilters(u.id);
+      const f = { ...m, quote: { AND: [m.quote, quoteScope] } as Prisma.QuoteWhereInput };
       const [acc, openDossiers, done, late, events] = await Promise.all([
         db.quote.aggregate({ where: { ...f.quote, status: "ACCEPTE", issuedAt: { gte: start, lt: end } }, _sum: { totalHT: true } }),
         db.dossier.count({ where: { ...f.dossier, status: { in: ["DEMANDE", "DEVIS_ENVOYE", "OPTION"] } } }),

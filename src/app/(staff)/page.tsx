@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { financeWhere, paymentWhere } from "@/lib/entities";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { clientWhere, permsFor } from "@/lib/permissions";
@@ -49,17 +50,17 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const hlP = on.has("highlights") ? highlightData(memberId) : null;
   const calP = on.has("calendar") ? calendarItems(memberId, user.id) : null;
   const [stats, members, myTasks, myEvents, recent, rows, signatures, answers, convs, upcoming, pays] = await Promise.all([
-    needStats ? dashboardStats(memberId, period) : null,
+    needStats ? dashboardStats(memberId, period, await financeWhere(user)) : null,
     team ? db.user.findMany({ where: { role: { not: "CLIENT" }, active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : null,
     on.has("myTasks") ? db.task.findMany({ where: { assigneeId: user.id, status: { not: "FAIT" }, dueDate: { lt: addDays(startOfDay(), 8) } }, include: { client: true, dossier: true }, orderBy: { dueDate: "asc" }, take: 8 }) : [],
     on.has("events") ? db.event.findMany({ where: { attendees: { some: { userId: user.id } }, end: { gte: new Date() }, start: { lt: addDays(new Date(), 14) } }, include: { client: { select: { name: true } } }, orderBy: { start: "asc" }, take: 6 }) : [],
     on.has("activity") ? db.activity.findMany({ where: memberId ? { OR: [{ userId: memberId }, { dossier: { assigneeId: memberId } }] } : {}, include: { dossier: true, user: true }, orderBy: { createdAt: "desc" }, take: 6 }) : [],
-    on.has("team") && team && !memberId ? teamTable(period) : null,
+    on.has("team") && team && !memberId ? teamTable(period, await financeWhere(user)) : null,
     on.has("signatures") ? db.signatureRequest.findMany({ where: { status: "EN_ATTENTE", client: clientWhere(user, perms), ...(memberId ? { createdById: memberId } : {}) }, select: { id: true, title: true, status: true, createdAt: true, expiresAt: true, client: { select: { name: true } }, signers: { select: { status: true, viewedAt: true } } }, orderBy: { createdAt: "desc" }, take: 6 }) : [],
     on.has("questionnaires") ? db.questionnaireAssignment.findMany({ where: { status: "COMPLETE", client: clientWhere(user, perms) }, include: { questionnaire: { select: { title: true } }, client: { select: { name: true } } }, orderBy: { submittedAt: "desc" }, take: 6 }) : [],
     on.has("messages") ? conversationsFor(user.id) : [],
     on.has("upcoming") ? db.dossier.findMany({ where: { status: { in: ["OPTION", "CONFIRME"] }, eventStart: { gte: startOfDay(), lt: addDays(new Date(), 60) }, ...(memberId ? { assigneeId: memberId } : {}) }, include: { client: { select: { name: true } }, assignee: { select: { name: true } } }, orderBy: { eventStart: "asc" }, take: 8 }) : [],
-    on.has("payments") ? db.payment.findMany({ where: { paidAt: null, dueDate: { lt: addDays(new Date(), 30) }, dossier: { status: { not: "PERDU" } } }, include: { dossier: { select: { id: true, title: true, client: { select: { name: true } } } } }, orderBy: { dueDate: "asc" }, take: 8 }) : [],
+    on.has("payments") ? db.payment.findMany({ where: { AND: [await paymentWhere(user), { paidAt: null, dueDate: { lt: addDays(new Date(), 30) }, dossier: { status: { not: "PERDU" } } }] }, include: { dossier: { select: { id: true, title: true, client: { select: { name: true } } } } }, orderBy: { dueDate: "asc" }, take: 8 }) : [],
   ]);
   const lastMessages = on.has("messages")
     ? await Promise.all(convs.slice(0, 5).map(async (c) => ({ c, m: await db.message.findFirst({ where: { conversationId: c.id }, orderBy: { createdAt: "desc" }, include: { user: { select: { name: true } } } }) })))

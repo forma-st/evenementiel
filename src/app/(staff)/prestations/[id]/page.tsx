@@ -20,6 +20,7 @@ import { MusicPlanner } from "@/components/MusicPlanner";
 import { musicData, planAccess } from "@/lib/musicServer";
 import { ensurePlanToken } from "@/lib/plan";
 import { PlanShare } from "@/components/PlanShare";
+import { canSeeFinance, getEntity } from "@/lib/entities";
 import { GearSuggest } from "@/components/GearSuggest";
 import { spotifyConfigured } from "@/lib/spotify";
 import { PrepChecklist } from "@/components/PrepChecklist";
@@ -75,6 +76,11 @@ export default async function PrestationPage({ params }: { params: Promise<{ id:
   const paid = d.payments.filter((p) => p.paidAt).reduce((a, p) => a + p.amount, 0);
   const totalDue = d.payments.reduce((a, p) => a + p.amount, 0);
   const loan = d.eventType === "PRET";
+  // finances privées : visibles par l'associé qui facture, ou par tous si la prestation est en commun
+  const fin = await canSeeFinance(me, d);
+  const showFin = fin && !loan;
+  const biller = await getEntity(d.entityId);
+  const billerOwner = biller.primary ? null : (await db.user.findUnique({ where: { id: biller.ownerId }, select: { name: true } }))?.name;
   const days = d.eventStart ? Math.ceil((d.eventStart.getTime() - Date.now()) / 864e5) : null;
 
   const availability = await equipmentAvailability(id, d.eventStart, d.eventEnd);
@@ -90,8 +96,8 @@ export default async function PrestationPage({ params }: { params: Promise<{ id:
         subtitle={<>{d.reference} · <Link href={`/clients/${d.clientId}`} className="text-link-600 hover:underline">{d.client.name}</Link>{d.client.phone && <> · <a href={`tel:${d.client.phone}`} className="hover:underline">{d.client.phone}</a></>}{d.client.email && <> · <a href={`mailto:${d.client.email}`} className="hover:underline">{d.client.email}</a></>}</>}
         actions={
           <>
-            {perms.canCreateQuotes && !loan && <Link href={`/devis/nouveau?dossierId=${id}`} className="btn-secondary">+ Devis</Link>}
-            {perms.canSendSignatures && !loan && <Link href={`/contrats/generer?dossierId=${id}`} className="btn-secondary">✍ Contrat</Link>}
+            {perms.canCreateQuotes && showFin && <Link href={`/devis/nouveau?dossierId=${id}`} className="btn-secondary">+ Devis</Link>}
+            {perms.canSendSignatures && showFin && <Link href={`/contrats/generer?dossierId=${id}`} className="btn-secondary">✍ Contrat</Link>}
             {!isGearOnly(d.eventType) && <Link href={`/equipe/demandes?renfort=${id}`} className="btn-secondary">🙋 Renfort</Link>}
             <Link href={`/galeries/nouvelle?dossierId=${id}`} className="btn-secondary">📷 Galerie</Link>
             <Link href={`/prestations/${id}/modifier`} className="btn-primary">Modifier</Link>
@@ -136,11 +142,15 @@ export default async function PrestationPage({ params }: { params: Promise<{ id:
           <div className="text-sm text-slate-600">{[d.venueAddress, d.venueCity].filter(Boolean).join(", ")}</div>
           {(d.venueAddress || d.venueCity) && <a target="_blank" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([d.venueName, d.venueAddress, d.venueCity].filter(Boolean).join(", "))}`} className="text-xs text-link-600 hover:underline">Itinéraire ↗</a>}
         </div>
-        <div className="card p-4">
-          <div className="text-xs text-slate-500">Règlements</div>
-          <div className="text-lg font-semibold">{eur(paid)} <span className="text-sm font-normal text-slate-500">/ {eur(totalDue || d.amount)}</span></div>
-          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-emerald-500" style={{ width: `${totalDue ? Math.min(100, (paid / totalDue) * 100) : 0}%` }} /></div>
-        </div>
+        {fin ? (
+          <div className="card p-4">
+            <div className="text-xs text-slate-500">Règlements · facturé par {biller.name}{d.shared ? " · en commun" : ""}</div>
+            <div className="text-lg font-semibold">{eur(paid)} <span className="text-sm font-normal text-slate-500">/ {eur(totalDue || d.amount)}</span></div>
+            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-emerald-500" style={{ width: `${totalDue ? Math.min(100, (paid / totalDue) * 100) : 0}%` }} /></div>
+          </div>
+        ) : (
+          <div className="card p-4"><div className="text-xs text-slate-500">Facturé par</div><div className="font-medium">🔒 {biller.name}{billerOwner ? ` (${billerOwner})` : ""}</div><div className="text-xs text-slate-500">devis et factures réservés à l&apos;associé</div></div>
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -161,7 +171,8 @@ export default async function PrestationPage({ params }: { params: Promise<{ id:
             />
           )}
 
-          {!loan && <Card title="Devis" actions={perms.canCreateQuotes ? <Link href={`/devis/nouveau?dossierId=${id}`} className="text-sm text-link-600 hover:underline">+ Nouveau devis</Link> : undefined}>
+          {!fin && !loan && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 ring-1 ring-slate-200/60">🔒 Prestation facturée par <b>{biller.name}</b>{billerOwner ? ` (${billerOwner})` : ""} : ses devis, échéances et factures lui sont réservés. Pour les partager, il peut cocher « prestation en commun » dans la fiche.</p>}
+          {showFin && <Card title="Devis" actions={perms.canCreateQuotes ? <Link href={`/devis/nouveau?dossierId=${id}`} className="text-sm text-link-600 hover:underline">+ Nouveau devis</Link> : undefined}>
             {d.quotes.length === 0 ? <Empty>Aucun devis. Créez-le à partir du catalogue.</Empty> : (
               <ul className="divide-y divide-slate-100 text-sm">
                 {d.quotes.map((q) => (
@@ -205,7 +216,7 @@ export default async function PrestationPage({ params }: { params: Promise<{ id:
             </section>
           )}
 
-          {!loan && <Card title="Échéancier et paiements" actions={d.payments.length === 0 ? <form action={generatePayments.bind(null, id)}><button className="text-sm text-link-600 hover:underline">Créer acompte + solde</button></form> : undefined}>
+          {showFin && <Card title="Échéancier et paiements" actions={d.payments.length === 0 ? <form action={generatePayments.bind(null, id)}><button className="text-sm text-link-600 hover:underline">Créer acompte + solde</button></form> : undefined}>
             {d.payments.length === 0 ? <Empty>Aucune échéance. L&apos;échéancier est créé automatiquement à la confirmation.</Empty> : (
               <ul className="divide-y divide-slate-100 text-sm">
                 {d.payments.map((p) => {
@@ -241,7 +252,7 @@ export default async function PrestationPage({ params }: { params: Promise<{ id:
             </details>
           </Card>}
 
-          {d.invoices.length > 0 && (
+          {fin && d.invoices.length > 0 && (
             <Card title="Factures">
               <ul className="divide-y divide-slate-100 text-sm">
                 {d.invoices.map((i) => (
@@ -318,7 +329,7 @@ export default async function PrestationPage({ params }: { params: Promise<{ id:
             {d.description && <p className="mt-4 text-sm whitespace-pre-wrap text-slate-700">{d.description}</p>}
           </Card>
 
-          {perms.canSendSignatures && !loan && (
+          {perms.canSendSignatures && showFin && (
             <Card title="Contrats et signatures" actions={<Link href={`/contrats/generer?dossierId=${id}`} className="text-sm text-link-600 hover:underline">Générer</Link>}>
               <SignatureList items={d.signatures} newHref={`/signatures/nouveau?clientId=${d.clientId}&dossierId=${id}`} />
             </Card>

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { notify } from "@/lib/notify";
+import { myEntity } from "@/lib/entities";
 import { fromParis } from "@/lib/format";
 import { eventKind } from "@/lib/presta";
 import { nextReference } from "@/lib/reference";
@@ -99,7 +100,7 @@ export async function convertTeamRequest(requestId: string) {
     data: {
       reference: await nextReference(), title: req.title || `${eventKind(req.eventType).label} — ${req.clientName ?? "client"}`, status: "DEMANDE", eventType: req.eventType,
       clientId, assigneeId: req.assigneeId ?? u.id, eventStart: start, eventEnd: end, venueName: req.venue, venueCity: req.city, guests: req.guests,
-      services: req.services, amount: req.budget, description: req.notes, source: "Équipe",
+      services: req.services, amount: req.budget, description: req.notes, source: "Équipe", entityId: await myEntity(req.assigneeId ?? u.id) ?? await myEntity(u.id),
     },
   });
   await db.teamRequest.update({ where: { id: requestId }, data: { status: "CONVERTIE", dossierId: d.id } });

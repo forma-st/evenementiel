@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { invoiceWhere } from "@/lib/entities";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { pagePerm } from "@/lib/permissions";
@@ -9,13 +10,15 @@ import { date, eur } from "@/lib/format";
 export const metadata = { title: "Factures" };
 
 export default async function Invoices({ searchParams }: { searchParams: Promise<{ statut?: string; pa?: string }> }) {
-  await pagePerm(await requireStaff(), "canViewQuotes");
+  const u = await requireStaff();
+  await pagePerm(u, "canViewQuotes");
   const sp = await searchParams;
+  const scope = await invoiceWhere(u);
   const [list, toFile] = await Promise.all([db.invoice.findMany({
-    where: { ...(sp.statut ? { status: sp.statut } : {}), ...(sp.pa ? { einvoiceStatus: "A_DEPOSER", status: { not: "BROUILLON" } } : {}) },
+    where: { ...scope, ...(sp.statut ? { status: sp.statut } : {}), ...(sp.pa ? { einvoiceStatus: "A_DEPOSER", status: { not: "BROUILLON" } } : {}) },
     include: { client: { select: { name: true, type: true } }, dossier: { select: { id: true, reference: true } }, payments: { select: { amount: true, paidAt: true } } },
     orderBy: [{ issueDate: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }],
-  }), db.invoice.count({ where: { einvoiceStatus: "A_DEPOSER", status: { not: "BROUILLON" } } })]);
+  }), db.invoice.count({ where: { ...scope, einvoiceStatus: "A_DEPOSER", status: { not: "BROUILLON" } } })]);
   const due = list.filter((i) => i.status === "EMISE" && i.kind !== "AVOIR").reduce((a, i) => a + i.totalTTC - i.deducted - i.payments.filter((p) => p.paidAt).reduce((x, p) => x + p.amount, 0), 0);
   return (
     <div>

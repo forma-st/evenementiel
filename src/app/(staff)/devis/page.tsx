@@ -1,4 +1,5 @@
 import { requireStaff } from "@/lib/auth";
+import { financeWhere } from "@/lib/entities";
 import { pagePerm } from "@/lib/permissions";
 import Link from "next/link";
 import { db } from "@/lib/db";
@@ -6,10 +7,11 @@ import { Badge, Empty, PageHeader } from "@/components/ui";
 import { QUOTE_STATUSES, date, eur, quoteStatus } from "@/lib/format";
 
 export default async function QuotesPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  await pagePerm(await requireStaff(), "canViewQuotes");
+  const u = await requireStaff();
+  await pagePerm(u, "canViewQuotes");
   const { status = "" } = await searchParams;
   const quotes = await db.quote.findMany({
-    where: status ? { status: status === "ENVOYE" ? { in: ["ENVOYE"] } : status } : {},
+    where: { AND: [await financeWhere(u), status ? { status: status === "ENVOYE" ? { in: ["ENVOYE"] } : status } : {}] },
     include: { client: true, dossier: true },
     orderBy: { createdAt: "desc" },
   });

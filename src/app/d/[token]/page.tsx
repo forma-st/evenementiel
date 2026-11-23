@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getEntity } from "@/lib/entities";
 import { db } from "@/lib/db";
 import { Logo } from "@/components/Logo";
 import { getCompany } from "@/lib/company";
@@ -25,7 +26,7 @@ export default async function PublicQuote({ params, searchParams }: { params: Pr
     if (q.dossierId) await db.activity.create({ data: { dossierId: q.dossierId, kind: "QUOTE", body: `👁 Devis ${q.number ?? ""} consulté par le client` } });
     await notify([q.dossier?.assigneeId, q.client.ownerId], { type: "SYSTEM", title: `👁 ${q.client.name} a ouvert le devis ${q.number ?? ""}`, link: `/devis/${q.id}` });
   }
-  const c = await getCompany();
+  const c = await getEntity(q.entityId ?? q.dossier?.entityId ?? null);
   const lines = parseLines(q.lines);
   const t = totals(lines, q.discount);
   const total = c.vatExempt ? t.totalHT : t.totalTTC;
@@ -37,7 +38,7 @@ export default async function PublicQuote({ params, searchParams }: { params: Pr
       <div className="mx-auto max-w-3xl space-y-6">
         {preview && <div className="rounded-xl bg-amber-50 px-4 py-2 text-center text-sm font-medium text-amber-900 ring-1 ring-amber-200">👁 Aperçu : voici ce que verra le client. Les boutons de réponse sont désactivés.</div>}
         <div className="flex items-center justify-between gap-4">
-          <Logo className="h-11" />
+          {c.logo && !c.primary ? <img src={c.logo} alt={c.name} className="h-11 w-auto max-w-[220px] object-contain" /> : <Logo className="h-11" />}
           <a href={`/d/${token}/pdf`} className="btn-secondary">⬇ Télécharger le PDF</a>
         </div>
         <div className="card p-6 sm:p-8">

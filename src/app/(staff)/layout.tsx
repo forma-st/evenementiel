@@ -1,3 +1,4 @@
+import { myEntity } from "@/lib/entities";
 import { requireStaff } from "@/lib/auth";
 import { isMailConfigured } from "@/lib/mail";
 import { permsFor, roleLabel } from "@/lib/permissions";
@@ -19,7 +20,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         user={{ name: user.name, role: user.role, roleLabel: roleLabel(user.role) }}
         mail={isMailConfigured()}
         badges={badges}
-        show={{ quotes: p.canViewQuotes, questionnaires: p.canManageQuestionnaires, signatures: p.canSendSignatures, accounting: user.role === "ADMIN" || user.role === "MANAGER", chat: c.teamChat }}
+        show={{ quotes: p.canViewQuotes, questionnaires: p.canManageQuestionnaires, signatures: p.canSendSignatures, accounting: !!(await myEntity(user.id)), chat: c.teamChat }}
       />
       <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8 print:p-0">{children}</main>
       {c.teamChat && <ChatDock />}

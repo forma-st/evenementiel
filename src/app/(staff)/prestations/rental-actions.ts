@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { assertDossierVisible, requirePerm } from "@/lib/permissions";
-import { getCompany } from "@/lib/company";
+import { getEntity, nextQuoteNumber } from "@/lib/entities";
 import { eur } from "@/lib/format";
 import { totals, type QuoteLine } from "@/lib/quotes";
 import { CAUTION_STATUSES, parseJson, rentalDays, type Checkin, type CheckinItem, type CheckoutItem } from "@/lib/rental";
@@ -21,7 +21,7 @@ async function load(dossierId: string) {
 export async function createRentalQuote(dossierId: string) {
   const { user, d } = await load(dossierId);
   await requirePerm(user, "canCreateQuotes", "créer des devis");
-  const c = await getCompany();
+  const c = await getEntity(d.entityId);
   const days = rentalDays(d.eventStart, d.eventEnd);
   const lines: QuoteLine[] = d.equipment.map((x) => ({
     label: `Location ${x.equipment.name}`,
@@ -30,12 +30,10 @@ export async function createRentalQuote(dossierId: string) {
   }));
   if (!lines.length) lines.push({ label: "Location de matériel", quantity: days, unit: "day", unitPrice: 0, vatRate: c.vatExempt ? 0 : 20 });
   const t = totals(lines, 0);
-  const year = new Date().getFullYear();
-  const last = await db.quote.findFirst({ where: { number: { startsWith: `DEV-${year}-` } }, orderBy: { number: "desc" }, select: { number: true } });
-  const number = `DEV-${year}-${String((last?.number ? Number(last.number.split("-")[2]) || 0 : 0) + 1).padStart(4, "0")}`;
+  const number = await nextQuoteNumber(d.entityId);
   const q = await db.quote.create({
     data: {
-      clientId: d.clientId, dossierId, label: `Location de matériel — ${days} jour${days > 1 ? "s" : ""}`, number, token: randomBytes(18).toString("base64url"),
+      entityId: d.entityId, clientId: d.clientId, dossierId, label: `Location de matériel — ${days} jour${days > 1 ? "s" : ""}`, number, token: randomBytes(18).toString("base64url"),
       lines: JSON.stringify(lines), totalHT: t.totalHT, totalTTC: t.totalTTC, depositPercent: d.depositPercent, validUntil: new Date(Date.now() + 30 * 864e5),
       notes: [d.cautionAmount ? `Caution de ${eur(d.cautionAmount)} demandée au retrait du matériel, restituée au retour après vérification.` : null, "Matériel vérifié au départ et au retour ; casse ou perte facturée à la valeur de remplacement."].filter(Boolean).join("\n"),
     },
@@ -89,7 +87,7 @@ export async function invoiceDamages(dossierId: string) {
   await requirePerm(user, "canCreateQuotes", "créer des factures");
   const ci = parseJson<Checkin>(d.checkin);
   if (!ci) return;
-  const c = await getCompany();
+  const c = await getEntity(d.entityId);
   const val = new Map(d.equipment.map((x) => [x.equipmentId, x.equipment.replacementValue ?? 0]));
   const lines: QuoteLine[] = ci.items.flatMap((i) => [
     ...(i.qty - i.returned > 0 ? [{ label: `${i.name} — non rendu`, description: i.note || undefined, quantity: i.qty - i.returned, unit: "piece", unitPrice: val.get(i.id) ?? 0, vatRate: c.vatExempt ? 0 : 20 }] : []),
@@ -98,7 +96,7 @@ export async function invoiceDamages(dossierId: string) {
   if (!lines.length) return;
   const t = totals(lines, 0);
   const inv = await db.invoice.create({
-    data: { kind: "FACTURE", label: "Matériel manquant ou endommagé", clientId: d.clientId, dossierId, lines: JSON.stringify(lines), totalHT: t.totalHT, totalTVA: t.vat, totalTTC: t.totalTTC, serviceDate: d.eventEnd, notes: d.cautionAmount ? "Montant déductible de la caution versée." : null },
+    data: { kind: "FACTURE", entityId: d.entityId, label: "Matériel manquant ou endommagé", clientId: d.clientId, dossierId, lines: JSON.stringify(lines), totalHT: t.totalHT, totalTVA: t.vat, totalTTC: t.totalTTC, serviceDate: d.eventEnd, notes: d.cautionAmount ? "Montant déductible de la caution versée." : null },
   });
   redirect(`/factures/${inv.id}/modifier`);
 }

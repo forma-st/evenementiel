@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { date, eur, fromParis, parisParts } from "@/lib/format";
-import { ACTIVITIES, URSSAF_URL, ceilingFor, contributionsFor, currentPeriodId, getUrssaf, periodsOfYear, ratesOf, turnoverBetween } from "@/lib/urssaf";
+import { ACTIVITIES, URSSAF_URL, ceilingFor, contributionsFor, currentPeriodId, periodsOfYear, ratesOf, turnoverBetween } from "@/lib/urssaf";
+import { getEntity, myEntity, paymentScope, urssafOf } from "@/lib/entities";
 import { PAYMENT_METHODS } from "@/lib/presta";
 import { addExpense, cancelDeclaration, deleteExpense, markDeclarationPaid, markDeclared } from "./actions";
 
@@ -16,21 +17,25 @@ const eur0 = (n: number) => new Intl.NumberFormat("fr-FR", { style: "currency", 
 
 export default async function Accounting({ searchParams }: { searchParams: Promise<{ annee?: string }> }) {
   const u = await requireStaff();
-  if (u.role !== "ADMIN" && u.role !== "MANAGER") redirect("/");
+  const entityId = await myEntity(u.id);
+  if (!entityId) redirect("/parametres/facturation?compta=1");
+  const ent = await getEntity(entityId);
+  const scope = await paymentScope(entityId);
+  const own = { entityId };
   const sp = await searchParams;
   const now = new Date();
   const year = Number(sp.annee) || parisParts(now).y;
   const yStart = fromParis(`${year}-01-01`), yEnd = fromParis(`${year + 1}-01-01`);
 
   const [s, yearCA, prevCA, months, decls, expenses, unpaid, toFile] = await Promise.all([
-    getUrssaf(),
-    turnoverBetween(yStart, yEnd),
-    turnoverBetween(fromParis(`${year - 1}-01-01`), yStart),
-    Promise.all(Array.from({ length: 12 }, (_, i) => turnoverBetween(fromParis(`${year}-${String(i + 1).padStart(2, "0")}-01`), i === 11 ? yEnd : fromParis(`${year}-${String(i + 2).padStart(2, "0")}-01`)))),
-    db.urssafDeclaration.findMany({ where: { period: { startsWith: String(year) } } }),
-    db.expense.findMany({ where: { date: { gte: yStart, lt: yEnd } }, orderBy: { date: "desc" } }),
-    db.invoice.findMany({ where: { status: "EMISE", kind: { not: "AVOIR" } }, include: { payments: true } }),
-    db.invoice.count({ where: { einvoiceStatus: "A_DEPOSER", status: { not: "BROUILLON" }, client: { type: "COMPANY" } } }),
+    urssafOf(entityId),
+    turnoverBetween(yStart, yEnd, scope),
+    turnoverBetween(fromParis(`${year - 1}-01-01`), yStart, scope),
+    Promise.all(Array.from({ length: 12 }, (_, i) => turnoverBetween(fromParis(`${year}-${String(i + 1).padStart(2, "0")}-01`), i === 11 ? yEnd : fromParis(`${year}-${String(i + 2).padStart(2, "0")}-01`), scope))),
+    db.urssafDeclaration.findMany({ where: { ...own, period: { startsWith: String(year) } } }),
+    db.expense.findMany({ where: { ...own, date: { gte: yStart, lt: yEnd } }, orderBy: { date: "desc" } }),
+    db.invoice.findMany({ where: { ...own, status: "EMISE", kind: { not: "AVOIR" } }, include: { payments: true } }),
+    db.invoice.count({ where: { ...own, einvoiceStatus: "A_DEPOSER", status: { not: "BROUILLON" }, client: { type: "COMPANY" } } }),
   ]);
   const r = ratesOf(s);
   const act = ACTIVITIES[s.activity];
@@ -55,7 +60,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
     <div className="space-y-6">
       <PageHeader
         title="Comptabilité"
-        subtitle={<>Micro-entreprise · {act.label.split(" — ")[0]} · déclaration {s.frequency.toLowerCase()} · <Link href="/parametres/comptabilite" className="text-link-600 hover:underline">réglages</Link></>}
+        subtitle={<><b>{ent.name}</b> · micro-entreprise · {act.label.split(" — ")[0]} · déclaration {s.frequency.toLowerCase()} · <Link href="/parametres/comptabilite" className="text-link-600 hover:underline">réglages</Link></>}
         actions={<div className="flex gap-1">{[year - 1, year, year + 1].filter((y) => y <= parisParts(now).y).map((y) => <Link key={y} href={`/comptabilite?annee=${y}`} className={`badge px-3 py-1.5 ${y === year ? "bg-ink text-paper" : "border border-slate-200 bg-white"}`}>{y}</Link>)}</div>}
       />
 

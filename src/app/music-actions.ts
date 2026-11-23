@@ -9,7 +9,7 @@ import { randomBytes } from "crypto";
 import { ensurePlanToken } from "@/lib/plan";
 import { render, varsForDossier } from "@/lib/merge";
 import { sendMail } from "@/lib/mail";
-import { getCompany } from "@/lib/company";
+import { canSeeFinance, getEntity, nextQuoteNumber } from "@/lib/entities";
 import { totals, parseLines, type QuoteLine } from "@/lib/quotes";
 import { ORGANISATION_EMAIL } from "@/lib/defaults";
 
@@ -66,25 +66,24 @@ export async function sendPlanLink(dossierId: string) {
 /** Accepter une option ajoute la ligne au devis complémentaire en brouillon (créé au besoin) ; refuser la classe. */
 export async function answerOption(id: string, accept: boolean) {
   const u = await requireStaff();
-  const r = await db.optionRequest.findUnique({ where: { id }, include: { dossier: { select: { id: true, clientId: true, depositPercent: true } } } });
+  const r = await db.optionRequest.findUnique({ where: { id }, include: { dossier: { select: { id: true, clientId: true, depositPercent: true, entityId: true } } } });
   if (!r || r.status !== "DEMANDE") return;
   await assertDossierVisible(u, r.dossierId);
+  if (accept && !(await canSeeFinance(u, { entityId: r.dossier.entityId, shared: (await db.dossier.findUnique({ where: { id: r.dossierId }, select: { shared: true } }))?.shared ?? false }))) return;
   if (!accept) {
     await db.optionRequest.update({ where: { id }, data: { status: "REFUSEE", answeredAt: new Date() } });
     await db.activity.create({ data: { dossierId: r.dossierId, userId: u.id, kind: "QUOTE", body: `Option non retenue : ${r.label}` } });
   } else {
-    const c = await getCompany();
+    const c = await getEntity(r.dossier.entityId);
     const line: QuoteLine = { label: r.label, description: r.note ?? undefined, quantity: r.quantity, unit: r.unit, unitPrice: r.unitPrice, vatRate: c.vatExempt ? 0 : r.vatRate };
     let q = await db.quote.findFirst({ where: { dossierId: r.dossierId, status: "BROUILLON", label: { startsWith: "Options supplémentaires" } } });
     if (q) {
       const lines = [...parseLines(q.lines), line]; const t = totals(lines, q.discount);
       q = await db.quote.update({ where: { id: q.id }, data: { lines: JSON.stringify(lines), totalHT: t.totalHT, totalTTC: t.totalTTC } });
     } else {
-      const year = new Date().getFullYear();
-      const last = await db.quote.findFirst({ where: { number: { startsWith: `DEV-${year}-` } }, orderBy: { number: "desc" }, select: { number: true } });
-      const number = `DEV-${year}-${String((last?.number ? Number(last.number.split("-")[2]) || 0 : 0) + 1).padStart(4, "0")}`;
+      const number = await nextQuoteNumber(r.dossier.entityId);
       const t = totals([line], 0);
-      q = await db.quote.create({ data: { clientId: r.dossier.clientId, dossierId: r.dossierId, label: "Options supplémentaires", number, token: randomBytes(18).toString("base64url"), lines: JSON.stringify([line]), totalHT: t.totalHT, totalTTC: t.totalTTC, depositPercent: 0, validUntil: new Date(Date.now() + 15 * 864e5) } });
+      q = await db.quote.create({ data: { entityId: r.dossier.entityId, clientId: r.dossier.clientId, dossierId: r.dossierId, label: "Options supplémentaires", number, token: randomBytes(18).toString("base64url"), lines: JSON.stringify([line]), totalHT: t.totalHT, totalTTC: t.totalTTC, depositPercent: 0, validUntil: new Date(Date.now() + 15 * 864e5) } });
     }
     await db.optionRequest.update({ where: { id }, data: { status: "ACCEPTEE", answeredAt: new Date(), quoteId: q.id } });
     await db.activity.create({ data: { dossierId: r.dossierId, userId: u.id, kind: "QUOTE", body: `✓ Option acceptée : ${r.label}, ajoutée au devis ${q.number}` } });
