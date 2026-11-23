@@ -1,7 +1,7 @@
 import { AFRelationship, PDFDocument, PDFName, PDFString } from "pdf-lib";
 import { db } from "./db";
 import { getCompany, getLogo, type Company } from "./company";
-import { type QuoteLine, parseLines, totals } from "./quotes";
+import { type QuoteLine, lineDiscount, lineNet, netUnit, parseLines, totals } from "./quotes";
 import { date, TZ } from "./format";
 import { eventKind } from "./presta";
 import { invoiceToPdf } from "./pdf";
@@ -31,11 +31,11 @@ export function invoiceTotals(lines: QuoteLine[], discount: number, vatExempt: b
 
 /** Taux de TVA -> base et montant, avec la remise répartie (pour le PDF et le Factur-X). */
 export function vatBreakdown(lines: QuoteLine[], discount: number) {
-  const gross = lines.reduce((a, l) => a + l.quantity * l.unitPrice, 0);
+  const gross = lines.reduce((a, l) => a + lineNet(l), 0);
   const ratio = gross > 0 ? Math.max(0, gross - discount) / gross : 1;
   const map = new Map<number, { gross: number; base: number; vat: number }>();
   for (const l of lines) {
-    const g = l.quantity * l.unitPrice;
+    const g = lineNet(l);
     const m = map.get(l.vatRate) ?? { gross: 0, base: 0, vat: 0 };
     m.gross += g;
     m.base += g * ratio;
@@ -80,11 +80,11 @@ export function facturXml(inv: {
   const cat = (rate: number) => (inv.vatExempt ? "E" : rate === 0 ? "Z" : "S");
   const exempt = inv.vatExempt ? "<ram:ExemptionReason>TVA non applicable, art. 293 B du CGI</ram:ExemptionReason>" : "";
   const vb = vatBreakdown(inv.lines, inv.discount);
-  const lineTotal = r2(inv.lines.reduce((s, l) => s + l.quantity * l.unitPrice, 0));
+  const lineTotal = r2(inv.lines.reduce((s, l) => s + lineNet(l), 0));
   const base = r2(vb.reduce((s, v) => s + v.base, 0));
   const vat = r2(vb.reduce((s, v) => s + v.vat, 0));
   const grand = r2(base + vat);
-  const items = inv.lines.map((l, i) => `<ram:IncludedSupplyChainTradeLineItem><ram:AssociatedDocumentLineDocument><ram:LineID>${i + 1}</ram:LineID></ram:AssociatedDocumentLineDocument><ram:SpecifiedTradeProduct><ram:Name>${esc(l.label)}</ram:Name>${l.description ? `<ram:Description>${esc(l.description)}</ram:Description>` : ""}</ram:SpecifiedTradeProduct><ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${a(l.unitPrice)}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement><ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${UNIT[l.unit ?? "forfait"] ?? "C62"}">${l.quantity}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery><ram:SpecifiedLineTradeSettlement><ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>${cat(l.vatRate)}</ram:CategoryCode><ram:RateApplicablePercent>${inv.vatExempt ? 0 : l.vatRate}</ram:RateApplicablePercent></ram:ApplicableTradeTax><ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>${a(l.quantity * l.unitPrice)}</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation></ram:SpecifiedLineTradeSettlement></ram:IncludedSupplyChainTradeLineItem>`).join("");
+  const items = inv.lines.map((l, i) => `<ram:IncludedSupplyChainTradeLineItem><ram:AssociatedDocumentLineDocument><ram:LineID>${i + 1}</ram:LineID></ram:AssociatedDocumentLineDocument><ram:SpecifiedTradeProduct><ram:Name>${esc(l.label)}</ram:Name>${l.description ? `<ram:Description>${esc(l.description)}</ram:Description>` : ""}</ram:SpecifiedTradeProduct><ram:SpecifiedLineTradeAgreement>${lineDiscount(l) > 0 ? `<ram:GrossPriceProductTradePrice><ram:ChargeAmount>${a(l.unitPrice)}</ram:ChargeAmount><ram:AppliedTradeAllowanceCharge><ram:ChargeIndicator><udt:Indicator>false</udt:Indicator></ram:ChargeIndicator><ram:ActualAmount>${a(l.unitPrice - netUnit(l))}</ram:ActualAmount></ram:AppliedTradeAllowanceCharge></ram:GrossPriceProductTradePrice>` : ""}<ram:NetPriceProductTradePrice><ram:ChargeAmount>${a(netUnit(l))}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement><ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${UNIT[l.unit ?? "forfait"] ?? "C62"}">${l.quantity}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery><ram:SpecifiedLineTradeSettlement><ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>${cat(l.vatRate)}</ram:CategoryCode><ram:RateApplicablePercent>${inv.vatExempt ? 0 : l.vatRate}</ram:RateApplicablePercent></ram:ApplicableTradeTax><ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>${a(lineNet(l))}</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation></ram:SpecifiedLineTradeSettlement></ram:IncludedSupplyChainTradeLineItem>`).join("");
   const taxes = vb.map((v) => `<ram:ApplicableTradeTax><ram:CalculatedAmount>${a(v.vat)}</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode>${exempt}<ram:BasisAmount>${a(v.base)}</ram:BasisAmount><ram:CategoryCode>${cat(v.rate)}</ram:CategoryCode><ram:RateApplicablePercent>${inv.vatExempt ? 0 : v.rate}</ram:RateApplicablePercent></ram:ApplicableTradeTax>`).join("");
   const allowances = vb.filter((v) => v.allowance > 0).map((v) => `<ram:SpecifiedTradeAllowanceCharge><ram:ChargeIndicator><udt:Indicator>false</udt:Indicator></ram:ChargeIndicator><ram:ActualAmount>${a(v.allowance)}</ram:ActualAmount><ram:Reason>Remise</ram:Reason><ram:CategoryTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>${cat(v.rate)}</ram:CategoryCode><ram:RateApplicablePercent>${inv.vatExempt ? 0 : v.rate}</ram:RateApplicablePercent></ram:CategoryTradeTax></ram:SpecifiedTradeAllowanceCharge>`).join("");
   const notes = [inv.notes, inv.vatExempt ? "TVA non applicable, art. 293 B du CGI" : null].filter(Boolean).map((n) => `<ram:IncludedNote><ram:Content>${esc(n!)}</ram:Content></ram:IncludedNote>`).join("");

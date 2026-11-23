@@ -1,7 +1,7 @@
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage, type PDFImage } from "pdf-lib";
 import type { Company } from "./company";
 import { date } from "./format";
-import { type QuoteLine, depositOf, totals, unitLabel } from "./quotes";
+import { type QuoteLine, depositOf, lineDiscount, lineNet, totals, unitLabel } from "./quotes";
 import { DEFAULT_STYLE, hexRgb, tint, type PdfStyle } from "./pdfStyle";
 
 export const ACCENT = rgb(0.114, 0.373, 0.839);
@@ -172,7 +172,7 @@ export async function quoteToPdf(q: QuotePdfInput, c: Company, logo: string | nu
   q.lines.forEach((l, idx) => {
     const label = wrap(l.label, f.bold, 9, 270 - num);
     const desc = style.showDescriptions && l.description ? wrap(l.description, f.font, 8, 270 - num) : [];
-    const h = 11 * label.length + 10 * desc.length + 8;
+    const h = 11 * label.length + 10 * desc.length + 8 + (lineDiscount(l) > 0 && label.length + desc.length < 2 ? 4 : 0);
     if (y - h < 120) { drawFooter(page, f, c); page = doc.addPage(A4); y = height - 60; head(); }
     if (L === "moderne" && idx % 2 === 1) page.drawRectangle({ x: 45, y: y - h + 12, width: width - 90, height: h, color: rgb(0.975, 0.98, 0.99) });
     if (num) page.drawText(String(idx + 1), { x: 50, y, size: 9, font: f.font, color: MUTED });
@@ -181,8 +181,9 @@ export async function quoteToPdf(q: QuotePdfInput, c: Company, logo: string | nu
     const qty = clean(`${l.quantity}${style.showUnits && l.unit && l.unit !== "piece" ? " " + unitLabel(l.unit).toLowerCase() : ""}`);
     page.drawText(qty, { x: cols[1], y, size: 9, font: f.font });
     page.drawText(eurPdf(l.unitPrice), { x: cols[2], y, size: 9, font: f.font });
+    if (lineDiscount(l) > 0) page.drawText(clean(`remise ${lineDiscount(l)} %`), { x: cols[2], y: y - 10, size: 7.5, font: f.font, color: MUTED });
     if (!c.vatExempt) page.drawText(`${l.vatRate} %`, { x: cols[3], y, size: 9, font: f.font });
-    const tot = eurPdf(l.quantity * l.unitPrice);
+    const tot = eurPdf(lineNet(l));
     page.drawText(tot, { x: width - 50 - f.font.widthOfTextAtSize(tot, 9), y, size: 9, font: f.font });
     y -= h;
     if (L !== "moderne") page.drawLine({ start: { x: 45, y: y + 11 }, end: { x: width - 45, y: y + 11 }, thickness: 0.5, color: LINE });
@@ -359,14 +360,15 @@ export async function invoiceToPdf(inv: {
   for (const l of inv.lines) {
     const label = wrap(l.label, f.bold, 9, 270);
     const desc = l.description ? wrap(l.description, f.font, 8, 270) : [];
-    const h = 11 * label.length + 10 * desc.length + 8;
+    const h = 11 * label.length + 10 * desc.length + 8 + (lineDiscount(l) > 0 && label.length + desc.length < 2 ? 4 : 0);
     if (y - h < 150) { drawFooter(page, f, c); page = doc.addPage(A4); y = height - 60; head(); }
     label.forEach((t, k) => page.drawText(t, { x: cols[0], y: y - k * 11, size: 9, font: f.bold, color: INK }));
     desc.forEach((t, k) => page.drawText(t, { x: cols[0], y: y - label.length * 11 - k * 10, size: 8, font: f.font, color: MUTED }));
     page.drawText(clean(`${l.quantity}${l.unit && l.unit !== "piece" ? " " + unitLabel(l.unit).toLowerCase() : ""}`), { x: cols[1], y, size: 9, font: f.font });
     page.drawText(eurPdf(l.unitPrice), { x: cols[2], y, size: 9, font: f.font });
+    if (lineDiscount(l) > 0) page.drawText(clean(`remise ${lineDiscount(l)} %`), { x: cols[2], y: y - 10, size: 7.5, font: f.font, color: MUTED });
     if (!inv.vatExempt) page.drawText(`${l.vatRate} %`, { x: cols[3], y, size: 9, font: f.font });
-    const tot = eurPdf(l.quantity * l.unitPrice);
+    const tot = eurPdf(lineNet(l));
     page.drawText(tot, { x: width - 50 - f.font.widthOfTextAtSize(tot, 9), y, size: 9, font: f.font });
     y -= h;
     page.drawLine({ start: { x: 45, y: y + 11 }, end: { x: width - 45, y: y + 11 }, thickness: 0.5, color: LINE });

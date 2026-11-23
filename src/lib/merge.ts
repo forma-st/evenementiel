@@ -4,7 +4,7 @@ import { getCompany } from "./company";
 import { paymentToken } from "./stripe";
 import { eur, longDate, time, date as shortDate, TZ, BOOKED_STATUSES } from "./format";
 import { eventKind, servicesLabel } from "./presta";
-import { depositOf, totals, parseLines } from "./quotes";
+import { depositOf, lineNet, totals, parseLines } from "./quotes";
 
 /** Variables disponibles dans les contrats, e-mails et automatisations. */
 export const MERGE_VARIABLES: [string, string][] = [
@@ -104,7 +104,7 @@ export async function varsForDossier(dossierId: string): Promise<MergeVars> {
     "devis.numero": q?.number ?? "",
     "devis.total_ht": t ? eur(t.totalHT) : eur(d.amount),
     "devis.total_ttc": t ? eur(t.totalTTC) : eur(d.amount),
-    "devis.detail": lines.map((l) => `- ${l.label}${l.quantity !== 1 ? ` (x${l.quantity})` : ""} : ${eur(l.quantity * l.unitPrice)} HT`).join("\n"),
+    "devis.detail": lines.map((l) => `- ${l.label}${l.quantity !== 1 ? ` (x${l.quantity})` : ""} : ${eur(lineNet(l))} HT${l.discount ? ` (remise ${l.discount} %)` : ""}`).join("\n"),
     acompte: eur(dep),
     "acompte.pourcentage": `${pct} %`,
     solde: eur(Math.max(0, total - dep)),

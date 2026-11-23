@@ -130,6 +130,32 @@ async function main() {
     console.log(`${n} tarif(s) de location à la journée renseigné(s).`);
   });
 
+  await once("seed.catalog.cleanup.v1", async () => {
+    // doublons de l'ancien catalogue (désactivés seulement s'ils n'ont pas été modifiés depuis)
+    const old: [string, number][] = [
+      ["Formule Mariage Complète", 1490], ["Formule Soirée — DJ + sono + lumières", 990], ["Formule Photo Reportage — journée", 1690],
+      ["Heure supplémentaire DJ", 90], ["Sonorisation cérémonie laïque", 190], ["Sonorisation vin d'honneur (2e espace)", 150],
+      ["Location sono 2 x 1000 W (sans technicien)", 120], ["Mise en lumière de la salle (projecteurs LED d'ambiance)", 180],
+      ["Machine à fumée lourde (première danse)", 120], ["Photobooth avec impressions illimitées", 390], ["Frais de déplacement", 0.6], ["Remise fidélité / partenaire", -50],
+    ];
+    let off = 0;
+    for (const [label, price] of old) off += (await db.catalogItem.updateMany({ where: { label, unitPrice: price }, data: { active: false, clientOption: false } })).count;
+    // on garde le prix le plus accessible quand l'ancien était plus bas
+    await db.catalogItem.updateMany({ where: { label: "Fumée lourde pour l'ouverture de bal", unitPrice: 150 }, data: { unitPrice: 120 } });
+    await db.catalogItem.updateMany({ where: { label: "Photobooth — soirée, impressions illimitées", unitPrice: 400 }, data: { unitPrice: 390 } });
+    // options proposées aux clients : les vraies options, pas les formules
+    await db.catalogItem.updateMany({ where: { category: "PACK" }, data: { clientOption: false } });
+    const opts = ["Heure supplémentaire DJ (fin de soirée)", "Éclairage dancefloor / architectural", "Fumée lourde pour l'ouverture de bal", "Micro sans fil supplémentaire", "Photobooth — soirée, impressions illimitées", "Photographe — soirée (3 à 4 h)", "Séance engagement / couple", "Vin d'honneur — ambiance musicale", "Cérémonie laïque — sonorisation", "Film souvenir 5 minutes"];
+    await db.catalogItem.updateMany({ where: { label: { in: opts }, active: true }, data: { clientOption: true } });
+    // ordre logique : formules par type et taille, cérémonies, options, photo/vidéo, logistique
+    const order = ["Mariage —", "Soirée d'entreprise —", "Anniversaire /", "Cérémonie civile", "Cérémonie laïque", "Vin d'honneur", "Pack cérémonie", "Heure supplémentaire DJ", "Éclairage", "Fumée", "Micro sans fil", "Photobooth", "Photographe", "Séance", "Heure de reportage", "Album", "Vidéaste", "Film souvenir", "Location sono", "Déplacement"];
+    const all = await db.catalogItem.findMany({ orderBy: [{ position: "asc" }] });
+    const rank = (l: string) => { const k = order.findIndex((o) => l.startsWith(o)); return k < 0 ? 99 : k; };
+    const sorted = [...all].sort((a, b) => rank(a.label) - rank(b.label) || a.unitPrice - b.unitPrice);
+    for (let k = 0; k < sorted.length; k++) await db.catalogItem.update({ where: { id: sorted[k].id }, data: { position: k } });
+    console.log(`Catalogue nettoyé : ${off} doublon(s) masqué(s), ordre et options client mis à jour.`);
+  });
+
   await once("seed.automations.prep.v1", async () => {
     if (await db.automationRule.findFirst({ where: { name: "J-3 : liste de préparation du matériel" } })) return;
     await db.automationRule.create({

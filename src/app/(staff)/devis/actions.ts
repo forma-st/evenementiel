@@ -1,4 +1,5 @@
 "use server";
+import { quoteEmail } from "@/lib/quoteEmail";
 import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -97,12 +98,7 @@ async function sendQuoteInternal(id: string, user: { id: string; name: string; e
     }
   }
   if (email) {
-    const tpl = await db.emailTemplate.findFirst({ where: { name: "Envoi du devis" } });
-    const vars = q.dossier ? await varsForDossier(q.dossier.id) : {};
-    const link = `${(await import("@/lib/merge")).baseUrl()}/d/${(await db.quote.findUniqueOrThrow({ where: { id } })).token}`;
-    const all = { ...vars, "devis.numero": q.number ?? "", "lien.devis": link };
-    const subject = render(tpl?.subject ?? "Votre devis {{devis.numero}}", all);
-    const body = render(tpl?.body ?? `Bonjour,\n\nVoici notre proposition : ${link}\n\nBien cordialement`, all);
+    const { subject, body } = await quoteEmail(id);
     const log = await sendMail({ to: q.client.email ?? "", subject, text: body, dossierId: q.dossierId, clientId: q.clientId, replyTo: user.email });
     if (q.dossierId) await db.activity.create({ data: { dossierId: q.dossierId, userId: user.id, kind: "EMAIL", body: `✉ Devis envoyé par e-mail${log.status === "SIMULE" ? " (simulation)" : log.status === "ERREUR" ? ` — échec : ${log.error}` : ""}` } });
   }

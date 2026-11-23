@@ -8,7 +8,7 @@ import { INVOICE_KINDS, INVOICE_STATUSES } from "@/lib/invoices";
 import { getCompany } from "@/lib/company";
 import { getEinvoiceSettings, PLATFORMS } from "@/lib/einvoice";
 import { date, dateTime, eur } from "@/lib/format";
-import { parseLines, unitLabel } from "@/lib/quotes";
+import { parseLines, unitLabel, lineNet } from "@/lib/quotes";
 import { PAYMENT_METHODS } from "@/lib/presta";
 import { isMailConfigured } from "@/lib/mail";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -59,7 +59,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         <div className="font-medium">{inv.label}</div>
         <table className="table mt-2">
           <thead><tr><th>Désignation</th><th>Qté</th><th>PU HT</th>{!c.vatExempt && <th>TVA</th>}<th className="text-right">Total HT</th></tr></thead>
-          <tbody>{lines.map((l, i) => <tr key={i}><td><div className="font-medium">{l.label}</div>{l.description && <div className="text-xs text-slate-500">{l.description}</div>}</td><td>{l.quantity} {unitLabel(l.unit).toLowerCase()}</td><td>{eur(l.unitPrice)}</td>{!c.vatExempt && <td>{l.vatRate} %</td>}<td className="text-right">{eur(l.quantity * l.unitPrice)}</td></tr>)}</tbody>
+          <tbody>{lines.map((l, i) => <tr key={i}><td><div className="font-medium">{l.label}</div>{l.description && <div className="text-xs text-slate-500">{l.description}</div>}</td><td>{l.quantity} {unitLabel(l.unit).toLowerCase()}</td><td>{eur(l.unitPrice)}{l.discount ? ` −${l.discount} %` : ""}</td>{!c.vatExempt && <td>{l.vatRate} %</td>}<td className="text-right">{eur(lineNet(l))}</td></tr>)}</tbody>
         </table>
         <dl className="mt-4 ml-auto max-w-72 space-y-1 text-sm">
           {inv.discount > 0 && <div className="flex justify-between"><dt className="text-slate-500">Remise</dt><dd>− {eur(inv.discount)}</dd></div>}

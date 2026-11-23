@@ -40,8 +40,8 @@ export function HighlightTiles({ events, rentals, totals }: { events: Counts; re
           ))}
         </div>
         <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
-          {[["/rdv", "Un rendez-vous"], ["/prestations/nouveau", "Une prestation"], ["/prestations/nouveau?type=LOCATION", "Une location"], ["/materiel/sortie", "Un prêt"], ["/clients/nouveau", "Un client"]].map(([h, l], k) => (
-            <Link key={h} href={h} className={`${k === 0 ? "col-span-2 bg-[rgba(255,255,255,.16)] " : ""}flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium ring-1 ring-[rgba(255,255,255,.50)] transition hover:bg-[rgba(255,255,255,.15)]`}>
+          {[["/rdv", "Un rendez-vous"], ["/devis/nouveau", "Un devis"], ["/prestations/nouveau", "Une prestation"], ["/prestations/nouveau?type=LOCATION", "Une location"], ["/materiel/sortie", "Un prêt"], ["/clients/nouveau", "Un client"]].map(([h, l], k) => (
+            <Link key={h} href={h} className={`${k === 0 ? "bg-[rgba(255,255,255,.16)] " : ""}flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium ring-1 ring-[rgba(255,255,255,.50)] transition hover:bg-[rgba(255,255,255,.15)]`}>
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#fff] text-[#1d55c0]"><Icon name="plus" className="h-3.5 w-3.5" /></span>{l}
             </Link>
           ))}

@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { Back, Badge, Card, PageHeader } from "@/components/ui";
 import { date, dateTime, eur, quoteStatus } from "@/lib/format";
-import { parseLines, totals, unitLabel, depositOf } from "@/lib/quotes";
+import { parseLines, totals, unitLabel, depositOf, lineNet } from "@/lib/quotes";
 import { SIGNATURE_STATUSES } from "@/lib/signature";
 import { getCompany } from "@/lib/company";
 import { baseUrl } from "@/lib/merge";
@@ -13,6 +13,8 @@ import { isMailConfigured } from "@/lib/mail";
 import { CopyLink } from "@/components/CopyLink";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { invoiceFromQuote } from "../../factures/actions";
+import { QuotePreview } from "@/components/QuotePreview";
+import { quoteEmail } from "@/lib/quoteEmail";
 import { deleteQuote, duplicateQuote, sendQuote, setQuoteStatus } from "../actions";
 
 export default async function QuotePage({ params }: { params: Promise<{ id: string }> }) {
@@ -27,6 +29,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
   const st = quoteStatus(q.status);
   const link = q.token ? `${baseUrl()}/d/${q.token}` : null;
   const open = ["BROUILLON", "ENVOYE", "EXPIRE"].includes(q.status);
+  const mail = open ? await quoteEmail(id) : { to: "", subject: "", body: "", link: "", token: q.token ?? "" };
   return (
     <div className="max-w-4xl space-y-6">
       <Back href={q.dossier ? `/prestations/${q.dossier.id}` : "/devis"}>{q.dossier ? q.dossier.title : "Devis"}</Back>
@@ -59,9 +62,9 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
                 <tr key={i}>
                   <td><div className="font-medium">{l.label}</div>{l.description && <div className="text-xs whitespace-pre-wrap text-slate-500">{l.description}</div>}</td>
                   <td className="whitespace-nowrap">{l.quantity} {l.unit && l.unit !== "piece" ? unitLabel(l.unit).toLowerCase() : ""}</td>
-                  <td>{eur(l.unitPrice)}</td>
+                  <td>{eur(l.unitPrice)}{l.discount ? <div className="text-xs text-emerald-700">remise {l.discount} %</div> : null}</td>
                   {!c.vatExempt && <td>{l.vatRate} %</td>}
-                  <td className="text-right">{eur(l.quantity * l.unitPrice)}</td>
+                  <td className="text-right">{eur(lineNet(l))}</td>
                 </tr>
               ))}
             </tbody>
@@ -87,6 +90,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
           {link && <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 p-3"><a href={link} target="_blank" className="min-w-0 flex-1 truncate font-mono text-xs text-link-600 hover:underline">{link}</a><CopyLink url={link} /></div>}
           <form action={sendQuote.bind(null, id)} className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="email" defaultChecked={!!q.client.email} disabled={!q.client.email} className="h-4 w-4 accent-brand-600" /> Envoyer le lien par e-mail à {q.client.email ?? "(pas d'e-mail sur la fiche client)"}</label>
+            <QuotePreview pdf={`/api/devis/${id}/pdf`} page={`/d/${mail.token}?apercu=1`} email={mail} />
             <button className="btn-primary">{q.status === "BROUILLON" ? "Envoyer" : "Renvoyer"}</button>
           </form>
           {!isMailConfigured() && <p className="mt-2 text-xs text-amber-700">E-mails en mode simulation : copiez le lien ci-dessus pour l&apos;envoyer vous-même (voir Paramètres › Intégrations).</p>}

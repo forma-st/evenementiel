@@ -821,3 +821,37 @@ model GearRequest {
 
   @@index([status, createdAt])
 }
+
+// Liste d'investissement : matériel à acheter, offres des boutiques, budget, commande, réception
+model InvestItem {
+  id          String        @id @default(cuid())
+  name        String
+  brand       String?
+  category    String        @default("SONO")
+  quantity    Int           @default(1)
+  priority    String        @default("BIENTOT") // URGENT | BIENTOT | PLUS_TARD
+  status      String        @default("IDEE")    // IDEE | A_COMMANDER | COMMANDE | RECU | ABANDON
+  reason      String?
+  orderedAt   DateTime?
+  receivedAt  DateTime?
+  paidPrice   Float?        // prix unitaire réellement payé (TTC)
+  shop        String?       // boutique retenue
+  equipmentId String?
+  createdById String?
+  offers      InvestOffer[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status])
+}
+
+model InvestOffer {
+  id        String     @id @default(cuid())
+  itemId    String
+  item      InvestItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  shop      String
+  url       String?
+  price     Float      // prix unitaire TTC
+  used      Boolean    @default(false) // occasion
+  checkedAt DateTime   @default(now())
+}

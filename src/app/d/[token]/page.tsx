@@ -3,9 +3,10 @@ import { db } from "@/lib/db";
 import { Logo } from "@/components/Logo";
 import { getCompany } from "@/lib/company";
 import { date, eur, TZ } from "@/lib/format";
-import { parseLines, totals, unitLabel, depositOf } from "@/lib/quotes";
+import { parseLines, totals, unitLabel, depositOf, lineNet } from "@/lib/quotes";
 import { eventKind, servicesLabel } from "@/lib/presta";
 import { notify } from "@/lib/notify";
+import { currentUser } from "@/lib/auth";
 import { QuoteAnswer } from "./QuoteAnswer";
 
 export const metadata = { title: "Votre devis", robots: { index: false } };
@@ -13,11 +14,13 @@ export const metadata = { title: "Votre devis", robots: { index: false } };
 const fullDate = (d: Date) => new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: TZ }).format(d);
 
 /** Page publique d'un devis (lien envoyé au client) : consultation, PDF, acceptation ou refus. */
-export default async function PublicQuote({ params }: { params: Promise<{ token: string }> }) {
+export default async function PublicQuote({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ apercu?: string }> }) {
   const { token } = await params;
+  // aperçu par l'équipe (même en brouillon) : ne compte pas comme une consultation du client
+  const preview = (await searchParams).apercu === "1" && !!(await currentUser().then((u) => u && u.role !== "CLIENT"));
   const q = await db.quote.findUnique({ where: { token }, include: { client: true, dossier: { include: { assignee: true } } } });
-  if (!q || q.status === "BROUILLON") notFound();
-  if (!q.viewedAt) {
+  if (!q || (q.status === "BROUILLON" && !preview)) notFound();
+  if (!q.viewedAt && !preview) {
     await db.quote.update({ where: { id: q.id }, data: { viewedAt: new Date() } });
     if (q.dossierId) await db.activity.create({ data: { dossierId: q.dossierId, kind: "QUOTE", body: `👁 Devis ${q.number ?? ""} consulté par le client` } });
     await notify([q.dossier?.assigneeId, q.client.ownerId], { type: "SYSTEM", title: `👁 ${q.client.name} a ouvert le devis ${q.number ?? ""}`, link: `/devis/${q.id}` });
@@ -32,6 +35,7 @@ export default async function PublicQuote({ params }: { params: Promise<{ token:
   return (
     <div className="min-h-screen px-4 py-8">
       <div className="mx-auto max-w-3xl space-y-6">
+        {preview && <div className="rounded-xl bg-amber-50 px-4 py-2 text-center text-sm font-medium text-amber-900 ring-1 ring-amber-200">👁 Aperçu : voici ce que verra le client. Les boutons de réponse sont désactivés.</div>}
         <div className="flex items-center justify-between gap-4">
           <Logo className="h-11" />
           <a href={`/d/${token}/pdf`} className="btn-secondary">⬇ Télécharger le PDF</a>
@@ -54,9 +58,9 @@ export default async function PublicQuote({ params }: { params: Promise<{ token:
                 <div className="min-w-0">
                   <div className="font-medium">{l.label}</div>
                   {l.description && <div className="text-sm whitespace-pre-wrap text-slate-500">{l.description}</div>}
-                  <div className="text-xs text-slate-400">{l.quantity} {unitLabel(l.unit).toLowerCase()} × {eur(l.unitPrice)} HT</div>
+                  <div className="text-xs text-slate-400">{l.quantity} {unitLabel(l.unit).toLowerCase()} × {eur(l.unitPrice)} HT{l.discount ? <span className="font-medium text-emerald-700"> · remise {l.discount} %</span> : null}</div>
                 </div>
-                <div className="shrink-0 font-medium tabular-nums">{eur(l.quantity * l.unitPrice)}</div>
+                <div className="shrink-0 font-medium tabular-nums">{eur(lineNet(l))}</div>
               </div>
             ))}
           </div>
@@ -84,7 +88,7 @@ export default async function PublicQuote({ params }: { params: Promise<{ token:
           ) : expired ? (
             <p className="text-center text-sm text-slate-600">Ce devis a expiré. Contactez-nous pour vérifier la disponibilité de la date{c.phone ? ` au ${c.phone}` : ""}.</p>
           ) : (
-            <QuoteAnswer token={token} defaultName={q.client.name} />
+            preview ? <p className="text-sm text-slate-500">(Zone de réponse du client : « J&apos;accepte » / « Je décline »)</p> : <QuoteAnswer token={token} defaultName={q.client.name} />
           )}
         </div>
         <p className="text-center text-xs text-slate-400">{[c.name, c.phone, c.email, c.web].filter(Boolean).join(" · ")}</p>

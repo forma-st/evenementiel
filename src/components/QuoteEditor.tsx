@@ -1,7 +1,7 @@
 "use client";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 type QuoteFormState = { error?: string } | null;
-import { UNITS, totals, type QuoteLine } from "@/lib/quotes";
+import { UNITS, totals, type QuoteLine, lineNet } from "@/lib/quotes";
 
 type Line = QuoteLine & { unit: string; description?: string };
 type CatalogOpt = { id: string; category: string; categoryLabel: string; label: string; description: string | null; unit: string; unitPrice: number; vatRate: number };
@@ -25,11 +25,15 @@ export function QuoteEditor({ action, clients, dossiers, catalog, initial, vatEx
   const [label, setLabel] = useState(initial?.label ?? (dossiers.find((d) => d.id === initial?.dossierId)?.title ?? ""));
   const [lines, setLines] = useState<Line[]>(initial?.lines?.length ? initial.lines : [empty(defVat)]);
   const [discount, setDiscount] = useState(initial?.discount ?? 0);
+  const [discMode, setDiscMode] = useState<"eur" | "pct">("eur");
+  const [discPct, setDiscPct] = useState(0);
   const [deposit, setDeposit] = useState(initial?.depositPercent ?? 30);
   const [pick, setPick] = useState("");
   const set = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   const move = (i: number, d: number) => setLines((ls) => { const c = [...ls]; const [x] = c.splice(i, 1); c.splice(Math.max(0, Math.min(c.length, i + d)), 0, x); return c; });
   const t = useMemo(() => totals(lines, discount), [lines, discount]);
+  // remise en % : suit le sous-total quand les lignes changent
+  useEffect(() => { if (discMode === "pct") setDiscount(Math.round(t.grossHT * discPct) / 100); }, [t.grossHT, discMode, discPct]);
   const total = vatExempt ? t.totalHT : t.totalTTC;
   const in30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
 
@@ -95,8 +99,8 @@ export function QuoteEditor({ action, clients, dossiers, catalog, initial, vatEx
           </select>
           <button type="button" onClick={() => setLines((ls) => [...ls, empty(defVat)])} className="btn-secondary">+ Ligne libre</button>
         </div>
-        <table className="table min-w-[820px]">
-          <thead><tr><th className="w-[42%]">Désignation</th><th>Qté</th><th>Unité</th><th>PU HT</th>{!vatExempt && <th>TVA</th>}<th className="text-right">Total HT</th><th /></tr></thead>
+        <table className="table min-w-[900px]">
+          <thead><tr><th className="w-[42%]">Désignation</th><th>Qté</th><th>Unité</th><th>PU HT</th><th>Remise</th>{!vatExempt && <th>TVA</th>}<th className="text-right">Total HT</th><th /></tr></thead>
           <tbody>
             {lines.map((l, i) => (
               <tr key={i} className="align-top">
@@ -111,6 +115,7 @@ export function QuoteEditor({ action, clients, dossiers, catalog, initial, vatEx
                   </select>
                 </td>
                 <td><input type="number" step="0.01" value={l.unitPrice} onChange={(e) => set(i, { unitPrice: Number(e.target.value) })} className="input w-28" /></td>
+                <td><div className="flex items-center gap-1"><input type="number" min={0} max={100} step="1" value={l.discount ?? ""} placeholder="0" onChange={(e) => set(i, { discount: Math.max(0, Math.min(100, Number(e.target.value) || 0)) || undefined })} className="input w-16" aria-label="Remise de la ligne en %" /><span className="text-slate-400">%</span></div></td>
                 {!vatExempt && (
                   <td>
                     <select value={l.vatRate} onChange={(e) => set(i, { vatRate: Number(e.target.value) })} className="input w-24">
@@ -118,7 +123,7 @@ export function QuoteEditor({ action, clients, dossiers, catalog, initial, vatEx
                     </select>
                   </td>
                 )}
-                <td className="pt-5 text-right font-medium whitespace-nowrap">{eur(l.quantity * l.unitPrice)}</td>
+                <td className="pt-5 text-right font-medium whitespace-nowrap">{eur(lineNet(l))}{l.discount ? <div className="text-xs font-normal text-slate-400 line-through">{eur(l.quantity * l.unitPrice)}</div> : null}</td>
                 <td className="pt-4 whitespace-nowrap text-slate-400">
                   <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="px-1 hover:text-slate-700 disabled:opacity-30" title="Monter">↑</button>
                   <button type="button" onClick={() => move(i, 1)} disabled={i === lines.length - 1} className="px-1 hover:text-slate-700 disabled:opacity-30" title="Descendre">↓</button>
@@ -135,10 +140,18 @@ export function QuoteEditor({ action, clients, dossiers, catalog, initial, vatEx
           </label>
           <dl className="min-w-64 space-y-1.5 text-sm">
             <div className="flex items-center justify-between gap-3"><dt className="text-slate-500">Sous-total HT</dt><dd>{eur(t.grossHT)}</dd></div>
+            {t.lineDiscounts > 0 && <div className="flex justify-between gap-3 text-xs text-emerald-700"><dt>dont remises sur les lignes</dt><dd>− {eur(t.lineDiscounts)}</dd></div>}
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-slate-500">Remise HT</dt>
-              <dd><input name="discount" type="number" min={0} step="0.01" value={discount} onChange={(e) => setDiscount(Number(e.target.value))} className="input w-28 py-1 text-right" /></dd>
+              <dt className="text-slate-500">Remise globale</dt>
+              <dd className="flex items-center gap-1">
+                <input type="hidden" name="discount" value={discount} />
+                {discMode === "pct"
+                  ? <input type="number" min={0} max={100} step="0.5" value={discPct} onChange={(e) => { const p = Math.max(0, Math.min(100, Number(e.target.value) || 0)); setDiscPct(p); setDiscount(Math.round(t.grossHT * p) / 100); }} className="input w-20 py-1 text-right" aria-label="Remise globale en %" />
+                  : <input type="number" min={0} step="0.01" value={discount} onChange={(e) => setDiscount(Math.max(0, Number(e.target.value) || 0))} className="input w-24 py-1 text-right" aria-label="Remise globale en euros" />}
+                <div className="flex overflow-hidden rounded-lg ring-1 ring-slate-200 text-xs">{(["eur", "pct"] as const).map((m) => <button key={m} type="button" onClick={() => { setDiscMode(m); if (m === "pct") setDiscPct(t.grossHT ? Math.round((discount / t.grossHT) * 1000) / 10 : 0); }} className={`px-2 py-1 ${discMode === m ? "bg-ink text-paper" : ""}`}>{m === "eur" ? "€" : "%"}</button>)}</div>
+              </dd>
             </div>
+            {discount > 0 && discMode === "pct" && <div className="text-right text-xs text-slate-500">soit − {eur(discount)} HT</div>}
             {vatExempt ? (
               <div className="flex justify-between text-base font-semibold"><dt>Total net</dt><dd>{eur(t.totalHT)}</dd></div>
             ) : (
