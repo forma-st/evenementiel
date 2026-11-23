@@ -50,6 +50,7 @@ export default async function DossiersPage({ searchParams }: { searchParams: Pro
               <Link href={qs("kanban")} className={`rounded-md px-3 py-1.5 ${view === "kanban" ? "bg-slate-100 font-medium" : ""}`}>Pipeline</Link>
               <Link href={qs("liste")} className={`rounded-md px-3 py-1.5 ${view === "liste" ? "bg-slate-100 font-medium" : ""}`}>Liste</Link>
             </div>
+            <Link href="/rdv" className="btn-secondary">🤝 Mode rendez-vous</Link>
             <Link href="/prestations/nouveau" className="btn-primary">+ Nouvelle prestation</Link>
           </>
         }

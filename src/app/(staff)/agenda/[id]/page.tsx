@@ -48,6 +48,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
             )}
           </div>
           <div className="flex flex-wrap gap-2">
+            {e.client && !e.dossierId && <Link href={`/rdv?client=${e.client.id}`} className="btn-primary">🤝 Démarrer le rendez-vous</Link>}
             <a href={googleCalendarLink(e, `${base}/agenda/${e.id}`)} target="_blank" className="btn-secondary">+ Google Agenda</a>
             <Link href={`/agenda/${id}/modifier`} className="btn-primary">Modifier</Link>
           </div>
