@@ -17,7 +17,7 @@ export function ResultForm({ action, children, submit, className = "space-y-4" }
       <div className="flex flex-wrap items-center gap-3">
         <button className="btn-primary" disabled={pending}>{pending ? "…" : submit}</button>
         {state?.ok && <span className="text-sm text-emerald-700">✓ {state.ok}</span>}
-        {state?.error && <span className="text-sm text-brand-600">{state.error}</span>}
+        {state?.error && <span role="alert" className="text-sm font-medium text-rose-700">{state.error}</span>}
       </div>
       {state?.password && (
         <div className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">

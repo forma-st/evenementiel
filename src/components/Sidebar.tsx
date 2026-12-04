@@ -6,13 +6,13 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 
-export type Badges = { lateTasks: number; unreadMessages: number; unreadNotifs: number; teamRequests: number; gearRequests: number };
+export type Badges = { lateTasks: number; unreadMessages: number; unreadNotifs: number; teamRequests: number; gearRequests: number; giftRequests: number };
 
 /** Emoji de chaque rubrique (plus parlant que des pictogrammes au trait). */
 const EMOJI: Record<string, string> = {
   "/": "🏠", "/notifications": "🔔", "/messages": "💬", "/prestations": "🎉", "/agenda": "📅", "/clients": "👥",
   "/emails": "✉️", "/taches": "✅", "/devis": "📝", "/factures": "🧾", "/catalogue": "📚", "/comptabilite": "📊",
-  "/contrats": "📜", "/signatures": "✍️", "/galeries": "📸", "/materiel": "🔊", "/preparer": "📋", "/questionnaires": "🗳️", "/parametres": "⚙️", "/equipe/demandes": "🙋",
+  "/contrats": "📜", "/signatures": "✍️", "/galeries": "📸", "/materiel": "🔊", "/preparer": "📋", "/questionnaires": "🗳️", "/parametres": "⚙️", "/bons-cadeaux": "🎁", "/equipe/demandes": "🙋",
 };
 const Emo = ({ href, big = false }: { href: string; big?: boolean }) => <span aria-hidden className={`shrink-0 leading-none ${big ? "text-[21px]" : "text-base"}`}>{EMOJI[href] ?? "•"}</span>;
 
@@ -55,6 +55,7 @@ export function Sidebar({ user, mail, badges: initial, show }: {
     ...(show.quotes ? [{ href: "/devis", label: "Devis", icon: "file" }, { href: "/factures", label: "Factures", icon: "receipt" }, { href: "/catalogue", label: "Catalogue", icon: "list" }] : []),
     ...(show.accounting ? [{ href: "/comptabilite", label: "Comptabilité", icon: "chart" }] : []),
     ...(show.signatures ? [{ href: "/contrats", label: "Contrats", icon: "pen" }, { href: "/signatures", label: "Signatures", icon: "signature" }] : []),
+    { href: "/bons-cadeaux", label: "Bons cadeaux", icon: "gift", badge: "giftRequests", badgeColor: "bg-amber-500" },
     { href: "/galeries", label: "Galeries", icon: "camera" },
     { href: "/materiel", label: "Matériel", icon: "box", badge: "gearRequests", badgeColor: "bg-amber-500" },
     { href: "/preparer", label: "Préparation", icon: "clipboard" },

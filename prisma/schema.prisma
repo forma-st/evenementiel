@@ -505,8 +505,10 @@ model Payment {
   paidOnline Boolean  @default(false)
   invoiceId String?
   invoice   Invoice?  @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  giftCardId String?  // vente d'un bon cadeau
   createdAt DateTime  @default(now())
 
+  @@index([giftCardId])
   @@index([dueDate])
   @@index([dossierId])
   @@index([paidAt])
@@ -876,4 +878,79 @@ model BillingEntity {
   logo      String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------- bons cadeaux
+
+/// Modèle de bon cadeau proposé à la vente (séance photo portrait, initiation DJ…)
+model GiftTemplate {
+  id             String     @id @default(cuid())
+  title          String
+  description    String?
+  price          Float
+  durationMin    Int        @default(60)   // durée d'une séance, pour proposer les créneaux
+  sessions       Int        @default(1)    // nombre de séances incluses
+  validityMonths Int        @default(12)
+  bookingMode    String     @default("CRENEAU") // CRENEAU : choix libre dans les disponibilités | DEMANDE : dates souhaitées, confirmées par l'équipe
+  emoji          String     @default("🎁")
+  color          String     @default("#1d5fd6")
+  active         Boolean    @default(true)
+  position       Int        @default(0)
+  createdAt      DateTime   @default(now())
+  cards          GiftCard[]
+}
+
+/// Bon cadeau vendu (code à saisir ou lien secret pour réserver)
+model GiftCard {
+  id             String        @id @default(cuid())
+  code           String        @unique       // à recopier : CAD-XXXX-XXXX
+  token          String        @unique       // lien secret de la page du bon
+  templateId     String?
+  template       GiftTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  title          String        // copie du modèle au moment de l'achat
+  description    String?
+  amount         Float
+  durationMin    Int           @default(60)
+  bookingMode    String        @default("CRENEAU")
+  sessions       Int           @default(1)
+  used           Int           @default(0)
+  status         String        @default("EN_ATTENTE") // EN_ATTENTE (paiement) | ACTIF | UTILISE | ANNULE
+  buyerName      String
+  buyerEmail     String
+  buyerPhone     String?
+  recipientName  String
+  recipientEmail String?
+  message        String?
+  sendTo         String        @default("ACHETEUR") // ACHETEUR | BENEFICIAIRE
+  sentAt         DateTime?
+  paidAt         DateTime?
+  method         String?
+  expiresAt      DateTime
+  source         String        @default("SITE") // SITE | BUREAU
+  clientId       String?       // fiche client créée à la réservation
+  notes          String?
+  createdAt      DateTime      @default(now())
+  bookings       GiftBooking[]
+
+  @@index([status])
+}
+
+/// Réservation (ou demande de créneau) faite avec un bon cadeau
+model GiftBooking {
+  id        String    @id @default(cuid())
+  cardId    String
+  card      GiftCard  @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  status    String    @default("DEMANDE") // DEMANDE | CONFIRME | FAIT | ANNULE
+  start     DateTime?
+  end       DateTime?
+  wishes    String?   // dates souhaitées (mode « demande »)
+  name      String
+  email     String?
+  phone     String?
+  message   String?
+  eventId   String?   // rendez-vous créé dans l'agenda
+  createdAt DateTime  @default(now())
+
+  @@index([cardId])
+  @@index([start])
 }

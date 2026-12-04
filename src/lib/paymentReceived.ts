@@ -12,6 +12,7 @@ export async function markPaidOnline(paymentId: string, sessionId: string) {
   });
   if (!upd.count) return false; // déjà enregistré (Stripe peut renvoyer le même événement)
   const p = await db.payment.findUniqueOrThrow({ where: { id: paymentId }, include: { dossier: { include: { client: true } } } });
+  if (p.giftCardId) { const { activateGiftCard } = await import("./gifts"); await activateGiftCard(p.giftCardId, "Carte bancaire (en ligne)"); }
   if (p.invoiceId) await refreshInvoiceStatus(p.invoiceId);
   if (p.dossierId && p.dossier) {
     await db.activity.create({ data: { dossierId: p.dossierId, kind: "PAYMENT", body: `💳 ${p.label} payé en ligne par carte : ${eur(p.amount)}` } });

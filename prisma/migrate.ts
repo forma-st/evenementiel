@@ -17,6 +17,16 @@ async function main() {
   const T = await import("../src/lib/questionnaireTemplates");
   const D = await import("../src/lib/defaults");
 
+  // modèles de bons cadeaux proposés au départ (modifiables dans Bons cadeaux)
+  await once("seed.gifts.v1", async () => {
+    if (await db.giftTemplate.count()) return;
+    await db.giftTemplate.createMany({ data: [
+      { title: "Séance photo portrait (1 h)", description: "En studio ou en extérieur, 15 photos retouchées livrées en galerie privée.", price: 150, durationMin: 60, emoji: "📸", color: "#1d5fd6", position: 1 },
+      { title: "Séance photo couple ou famille (1 h 30)", description: "Jusqu'à 6 personnes, 25 photos retouchées en galerie privée.", price: 220, durationMin: 90, emoji: "👨‍👩‍👧", color: "#0e7490", position: 2 },
+      { title: "Séance grossesse ou nouveau-né (1 h 30)", description: "À domicile ou en studio, 20 photos retouchées et 5 tirages.", price: 240, durationMin: 90, emoji: "🍼", color: "#b45309", position: 3, bookingMode: "DEMANDE" },
+      { title: "Initiation DJ (2 h)", description: "Prise en main des platines, calage des morceaux et premier mix enregistré.", price: 90, durationMin: 120, emoji: "🎧", color: "#7c3aed", position: 4 },
+    ] });
+  });
   await once("seed.questionnaires.v1", async () => {
     for (const t of [T.DEMANDE_DEVIS, T.PREPARATION_SOIREE, T.PREPARATION_PHOTO, T.SATISFACTION])
       await db.questionnaire.create({ data: { title: t.title, description: t.description, fields: JSON.stringify(t.fields) } });
