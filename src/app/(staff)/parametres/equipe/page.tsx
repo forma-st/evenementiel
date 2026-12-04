@@ -23,7 +23,7 @@ export default async function Team() {
             <input name="name" placeholder="Nom complet" required className="input" />
             <input name="email" type="email" placeholder="E-mail" required className="input" />
             <input name="jobTitle" placeholder="Fonction (facultatif)" className="input" />
-            <select name="role" className="input" defaultValue="MEMBER">
+            <select name="role" aria-label="Rôle" className="input" defaultValue="MEMBER">
               {ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
             </select>
           </div>

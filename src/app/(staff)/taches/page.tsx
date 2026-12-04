@@ -103,11 +103,11 @@ export default async function TasksPage({ searchParams }: {
           <input type="hidden" name="vue" value={vue} />
           {showDone && <input type="hidden" name="faites" value="1" />}
           <input name="q" defaultValue={sp.q} placeholder="Rechercher…" className="input w-44" />
-          <select name="assignee" defaultValue={sp.assignee ?? ""} className="input w-44">
+          <select name="assignee" aria-label="Filtrer par personne" defaultValue={sp.assignee ?? ""} className="input w-44">
             <option value="">Tous responsables</option>
             {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
-          <select name="type" defaultValue={sp.type ?? ""} className="input w-36">
+          <select name="type" aria-label="Filtrer par type" defaultValue={sp.type ?? ""} className="input w-36">
             <option value="">Tous types</option>
             {TASK_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>

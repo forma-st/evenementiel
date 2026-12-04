@@ -61,6 +61,17 @@ export function Sidebar({ user, mail, badges: initial, show }: {
     ...(show.questionnaires ? [{ href: "/questionnaires", label: "Questionnaires", icon: "form" }] : []),
     { href: "/parametres", label: "Paramètres", icon: "settings" },
   ];
+  // onglets du bas sur téléphone : les rubriques du quotidien ; le reste dans « Plus »
+  const tabs: (Item & { short?: string })[] = [
+    { href: "/", label: "Accueil", icon: "home" },
+    { href: "/prestations", label: "Prestations", icon: "headphones" },
+    { href: "/agenda", label: "Agenda", icon: "calendar" },
+    { href: "/taches", label: "Tâches", icon: "check", badge: "lateTasks" },
+  ];
+  const [more, setMore] = useState(false);
+  useEffect(() => setMore(false), [path]);
+  useEffect(() => { if (!more) return; const k = (e: KeyboardEvent) => e.key === "Escape" && setMore(false); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [more]);
+  const moreBadge = items.filter((i) => !tabs.some((t) => t.href === i.href) && i.href !== "/notifications").reduce((a, i) => a + (i.badge ? badges[i.badge] : 0), 0);
   const active = (h: string) => (h === "/" ? path === "/" : path === h || path.startsWith(h + "/"));
   const [wide, setWide] = useState(false);
   const [tip, setTip] = useState<{ label: string; top: number } | null>(null);
@@ -74,21 +85,56 @@ export function Sidebar({ user, mail, badges: initial, show }: {
 
   return (
     <>
-      {/* téléphone : barre du haut défilante */}
-      <header className="nav-navy sticky top-0 z-30 print:hidden md:hidden">
-        <div className="flex items-center justify-between px-4 pt-3 pb-2"><Logo className="h-8" /><ThemeSwitch compact /></div>
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-3">
-          {items.map((i) => {
-            const n = i.badge ? badges[i.badge] : 0;
-            return (
-              <Link key={i.href} href={i.href} className={`relative flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm whitespace-nowrap ${active(i.href) ? "bg-[rgba(255,255,255,.20)] font-medium text-white" : "text-[rgba(255,255,255,.75)]"}`}>
-                <Emo href={i.href} />{i.label}
-                {n > 0 && <span className="rounded-full bg-rose-500 px-1.5 text-[10px] font-semibold text-white">{n > 99 ? "99+" : n}</span>}
-              </Link>
-            );
-          })}
-        </nav>
+      {/* téléphone : barre du haut compacte + onglets en bas (pouce) + menu « Plus » */}
+      <header className="nav-navy sticky top-0 z-30 flex items-center gap-2 px-4 pt-[max(.75rem,env(safe-area-inset-top))] pb-3 print:hidden md:hidden">
+        <Link href="/" aria-label="Tableau de bord" className="mr-auto"><Logo className="h-8" /></Link>
+        <Link href="/notifications" aria-label={`Notifications${badges.unreadNotifs ? ` (${badges.unreadNotifs} non lues)` : ""}`} className="relative flex h-11 w-11 items-center justify-center rounded-xl text-[rgba(255,255,255,.85)] hover:bg-[rgba(255,255,255,.12)]">
+          <Emo href="/notifications" big />
+          {badges.unreadNotifs > 0 && <span className="absolute top-1 right-1 rounded-full bg-rose-500 px-1.5 text-[10px] leading-4 font-semibold text-white">{badges.unreadNotifs > 99 ? "99+" : badges.unreadNotifs}</span>}
+        </Link>
+        <ThemeSwitch cycle />
       </header>
+      <nav aria-label="Navigation principale" className="nav-navy fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[rgba(255,255,255,.10)] pb-[env(safe-area-inset-bottom)] print:hidden md:hidden">
+        {tabs.map((i) => {
+          const n = i.badge ? badges[i.badge] : 0;
+          const on = !more && active(i.href);
+          return (
+            <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined} onClick={() => setMore(false)} className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] ${on ? "font-semibold text-white" : "text-[rgba(255,255,255,.70)]"}`}>
+              <span className={`flex h-8 w-12 items-center justify-center rounded-full ${on ? "bg-[rgba(255,255,255,.18)]" : ""}`}><Emo href={i.href} big /></span>
+              {i.short ?? i.label}
+              {n > 0 && <span className="absolute top-1 left-[calc(50%+8px)] rounded-full bg-rose-500 px-1.5 text-[10px] leading-4 font-semibold text-white">{n > 99 ? "99+" : n}</span>}
+            </Link>
+          );
+        })}
+        <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} aria-controls="menu-plus" className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] ${more || !tabs.some((i) => active(i.href)) ? "font-semibold text-white" : "text-[rgba(255,255,255,.70)]"}`}>
+          <span className={`flex h-8 w-12 items-center justify-center rounded-full text-lg leading-none ${more ? "bg-[rgba(255,255,255,.18)]" : ""}`} aria-hidden>{more ? "✕" : "☰"}</span>
+          Plus
+          {moreBadge > 0 && !more && <span className="absolute top-1 left-[calc(50%+8px)] h-2.5 w-2.5 rounded-full bg-rose-500" />}
+        </button>
+      </nav>
+      {more && (
+        <div id="menu-plus" role="dialog" aria-modal="true" aria-label="Toutes les rubriques" className="fixed inset-x-0 top-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-30 overflow-y-auto bg-[color:var(--page-bg,#f3f6fb)] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-6 md:hidden">
+          <div className="mb-4 flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-sky-300 to-blue-500 font-semibold text-white">{initials}</span>
+            <div className="min-w-0 flex-1"><div className="truncate font-semibold">{user.name}</div><div className="truncate text-xs text-slate-500">{user.roleLabel} · e-mails {mail ? "activés" : "en simulation"}</div></div>
+            <form action="/logout" method="post"><button className="btn-secondary min-h-11 text-sm">Se déconnecter</button></form>
+          </div>
+          <ul className="grid grid-cols-3 gap-2">
+            {items.filter((i) => !tabs.some((t) => t.href === i.href)).map((i) => {
+              const n = i.badge ? badges[i.badge] : 0;
+              return (
+                <li key={i.href}>
+                  <Link href={i.href} onClick={() => setMore(false)} aria-current={active(i.href) ? "page" : undefined} className={`relative flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-center text-xs font-medium ring-1 ${active(i.href) ? "bg-brand-50 text-brand-700 ring-brand-500" : "card ring-slate-200"}`}>
+                    <Emo href={i.href} big />{i.label}
+                    {n > 0 && <span className="absolute top-1.5 right-1.5 rounded-full bg-rose-500 px-1.5 text-[10px] leading-4 font-semibold text-white">{n > 99 ? "99+" : n}</span>}
+                  </Link>
+                </li>
+              );
+            })}
+            <li><Link href="/parametres/compte" onClick={() => setMore(false)} className="card relative flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-center text-xs font-medium ring-1 ring-slate-200"><span aria-hidden className="text-[21px] leading-none">👤</span>Mon compte</Link></li>
+          </ul>
+        </div>
+      )}
 
       {/* ordinateur et tablette : rail flottant */}
       <aside className={`nav-navy nav-rail sticky top-3 z-30 m-3 mr-0 hidden h-[calc(100vh-1.5rem)] shrink-0 flex-col rounded-[28px] py-4 shadow-[0_20px_50px_-20px_rgba(11,22,48,.7)] transition-[width] duration-200 print:hidden md:flex ${wide ? "w-60" : "w-[76px]"}`}>

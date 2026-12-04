@@ -15,14 +15,14 @@ type Item = { id?: string; category?: string; label?: string; description?: stri
 function ItemForm({ it, vatExempt }: { it: Item; vatExempt: boolean }) {
   return (
     <form action={saveCatalogItem.bind(null, it.id ?? null)} className="grid gap-2 sm:grid-cols-[150px_1fr_110px_110px_90px_auto]">
-      <select name="category" defaultValue={it.category ?? "PACK"} className="input">{CATALOG_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
+      <select name="category" aria-label="Catégorie" defaultValue={it.category ?? "PACK"} className="input">{CATALOG_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
       <div className="space-y-1">
         <input name="label" required defaultValue={it.label} placeholder="Désignation" className="input font-medium" />
         <textarea name="description" rows={1} defaultValue={it.description ?? ""} placeholder="Détail affiché sur le devis" className="input text-xs" />
       </div>
-      <select name="unit" defaultValue={it.unit ?? "forfait"} className="input">{UNITS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+      <select name="unit" aria-label="Unité" defaultValue={it.unit ?? "forfait"} className="input">{UNITS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
       <input name="unitPrice" inputMode="decimal" required defaultValue={it.unitPrice ?? ""} placeholder="Prix HT" className="input" />
-      {vatExempt ? <input type="hidden" name="vatRate" value="0" /> : <select name="vatRate" defaultValue={it.vatRate ?? 20} className="input">{[20, 10, 5.5, 0].map((r) => <option key={r} value={r}>{r} %</option>)}</select>}
+      {vatExempt ? <input type="hidden" name="vatRate" value="0" /> : <select name="vatRate" aria-label="Taux de TVA" defaultValue={it.vatRate ?? 20} className="input">{[20, 10, 5.5, 0].map((r) => <option key={r} value={r}>{r} %</option>)}</select>}
       <button className="btn-secondary">{it.id ? "Enregistrer" : "Ajouter"}</button>
     </form>
   );

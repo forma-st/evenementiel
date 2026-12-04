@@ -27,19 +27,19 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
       </div>
       <div className="card overflow-x-auto">
         {quotes.length === 0 ? <Empty>Aucun devis.</Empty> : (
-          <table className="table">
+          <table className="table table-cards">
             <thead><tr><th>N°</th><th>Objet</th><th>Client</th><th>Prestation</th><th>Date</th><th className="text-right">HT</th><th className="text-right">TTC</th><th>Statut</th></tr></thead>
             <tbody>
               {quotes.map((q) => (
                 <tr key={q.id} className="hover:bg-slate-50">
-                  <td><Link href={`/devis/${q.id}`} className="font-medium text-link-600 hover:underline">{q.number ?? "—"}</Link></td>
-                  <td><Link href={`/devis/${q.id}`}>{q.label}</Link></td>
-                  <td>{q.client.name}</td>
-                  <td className="text-slate-500">{q.dossier ? <Link href={`/prestations/${q.dossier.id}`} className="hover:text-link-600">{q.dossier.reference}</Link> : "—"}</td>
-                  <td>{date(q.issuedAt)}</td>
-                  <td className="text-right">{eur(q.totalHT)}</td>
-                  <td className="text-right">{eur(q.totalTTC)}</td>
-                  <td><Badge className={quoteStatus(q.status).color}>{quoteStatus(q.status).label}</Badge></td>
+                  <td data-label="N°"><Link href={`/devis/${q.id}`} className="font-medium text-link-600 hover:underline">{q.number ?? "—"}</Link></td>
+                  <td data-label="Objet"><Link href={`/devis/${q.id}`}>{q.label}</Link></td>
+                  <td data-label="Client">{q.client.name}</td>
+                  <td data-label="Prestation" className="text-slate-500">{q.dossier ? <Link href={`/prestations/${q.dossier.id}`} className="hover:text-link-600">{q.dossier.reference}</Link> : "—"}</td>
+                  <td data-label="Date">{date(q.issuedAt)}</td>
+                  <td data-label="HT" className="text-right">{eur(q.totalHT)}</td>
+                  <td data-label="TTC" className="text-right">{eur(q.totalTTC)}</td>
+                  <td data-label="Statut"><Badge className={quoteStatus(q.status).color}>{quoteStatus(q.status).label}</Badge></td>
                 </tr>
               ))}
             </tbody>

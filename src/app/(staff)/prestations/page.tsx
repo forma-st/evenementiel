@@ -64,7 +64,7 @@ export default async function DossiersPage({ searchParams }: { searchParams: Pro
             {DOSSIER_STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
         )}
-        <select name="assignee" defaultValue={assignee} className="input max-w-48">
+        <select name="assignee" aria-label="Filtrer par responsable" defaultValue={assignee} className="input max-w-48">
           <option value="">Tous collaborateurs</option>
           {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
         </select>
@@ -86,18 +86,18 @@ export default async function DossiersPage({ searchParams }: { searchParams: Pro
                       const paid = d.payments.filter((p) => p.paidAt).reduce((a, p) => a + p.amount, 0);
                       const due = d.payments.reduce((a, p) => a + p.amount, 0);
                       return (
-                        <Link key={d.id} href={`/prestations/${d.id}`} className="flex flex-wrap items-center gap-4 px-4 py-3 hover:bg-slate-50">
+                        <Link key={d.id} href={`/prestations/${d.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-slate-50">
                           <div className="w-14 shrink-0 text-center">
                             {d.eventStart ? <><div className="text-2xl leading-none font-semibold">{parisParts(d.eventStart).d}</div><div className="text-[11px] text-slate-500 uppercase">{longDate(d.eventStart).split(" ")[0].slice(0, 3)}</div></> : <div className="text-slate-300">—</div>}
                           </div>
-                          <div className="min-w-0 flex-1">
+                          <div className="min-w-0 flex-1 basis-[calc(100%-5rem)] sm:basis-0">
                             <div className="font-medium">{eventKind(d.eventType).icon} {d.title}</div>
                             <div className="text-xs text-slate-500">{d.client.name}{d.venueName || d.venueCity ? ` · ${[d.venueName, d.venueCity].filter(Boolean).join(", ")}` : ""}{d.eventStart ? ` · ${time(d.eventStart)}` : ""}{d.guests ? ` · ${d.guests} invités` : ""}</div>
                           </div>
-                          <div className="flex flex-wrap gap-1">{parseServices(d.services).map((x) => <span key={x} title={serviceOf(x)?.label} className={`badge ${serviceOf(x)?.color ?? "bg-slate-100"}`}>{serviceOf(x)?.icon ?? x}</span>)}</div>
-                          <div className="w-28 text-right text-xs text-slate-500">{d.assignee?.name ?? "non assigné"}</div>
-                          <div className="w-32 text-right text-xs">{due > 0 ? <span className={paid >= due ? "text-emerald-700" : "text-slate-600"}>{eur(paid)} / {eur(due)}</span> : <span className="text-slate-400">{eur(d.amount)}</span>}</div>
-                          <Badge className={st.color}>{st.label}</Badge>
+                          <div className="ml-[4.5rem] flex flex-wrap gap-1 sm:ml-0">{parseServices(d.services).map((x) => <span key={x} title={serviceOf(x)?.label} className={`badge ${serviceOf(x)?.color ?? "bg-slate-100"}`}>{serviceOf(x)?.icon ?? x}</span>)}</div>
+                          <div className="text-xs text-slate-500 sm:w-28 sm:text-right">{d.assignee?.name ?? "non assigné"}</div>
+                          <div className="text-xs sm:w-32 sm:text-right">{due > 0 ? <span className={paid >= due ? "text-emerald-700" : "text-slate-600"}>{eur(paid)} / {eur(due)}</span> : <span className="text-slate-400">{eur(d.amount)}</span>}</div>
+                          <Badge className={`${st.color} ml-[4.5rem] sm:ml-0`}>{st.label}</Badge>
                         </Link>
                       );
                     })}
@@ -118,20 +118,20 @@ export default async function DossiersPage({ searchParams }: { searchParams: Pro
       ) : (
         <div className="card overflow-x-auto">
           {dossiers.length === 0 ? <Empty>Aucune prestation.</Empty> : (
-            <table className="table">
+            <table className="table table-cards">
               <thead><tr><th>Réf.</th><th>Date</th><th>Prestation</th><th>Client</th><th>Lieu</th><th>Responsable</th><th>Montant</th><th>Statut</th><th /></tr></thead>
               <tbody>
                 {dossiers.map((d) => (
                   <tr key={d.id} className="hover:bg-slate-50">
-                    <td className="text-slate-500">{d.reference}</td>
-                    <td className="whitespace-nowrap">{date(d.eventStart)}</td>
-                    <td><Link href={`/prestations/${d.id}`} className="font-medium text-link-600 hover:underline">{d.title}</Link></td>
-                    <td>{d.client.name}</td>
-                    <td className="text-slate-500">{d.venueCity ?? d.venueName ?? "—"}</td>
-                    <td>{d.assignee?.name ?? "—"}</td>
-                    <td>{eur(d.amount)}</td>
-                    <td><DossierStatusSelect id={d.id} status={d.status} onChange={setDossierStatus} /></td>
-                    <td className="text-right">
+                    <td data-label="Réf." className="text-slate-500">{d.reference}</td>
+                    <td data-label="Date" className="whitespace-nowrap">{date(d.eventStart)}</td>
+                    <td data-label="Objet"><Link href={`/prestations/${d.id}`} className="font-medium text-link-600 hover:underline">{d.title}</Link></td>
+                    <td data-label="Client">{d.client.name}</td>
+                    <td data-label="Lieu" className="text-slate-500">{d.venueCity ?? d.venueName ?? "—"}</td>
+                    <td data-label="Responsable">{d.assignee?.name ?? "—"}</td>
+                    <td data-label="Montant">{eur(d.amount)}</td>
+                    <td data-label="Statut"><DossierStatusSelect id={d.id} status={d.status} onChange={setDossierStatus} /></td>
+                    <td data-label="" className="text-right">
                       {perms.canDeleteDossiers && <DeleteDossierButton compact action={deleteDossier.bind(null, d.id, "/prestations?vue=liste")} title={d.title} counts={d._count} />}
                     </td>
                   </tr>

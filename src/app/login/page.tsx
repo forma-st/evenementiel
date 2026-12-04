@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { cancelSecondFactor, login, verifySecondFactor, type LoginState } from "./actions";
 import { Logo } from "@/components/Logo";
 
@@ -8,6 +8,7 @@ export default function LoginPage() {
   const [state2, action2, pending2] = useActionState<LoginState, FormData>(verifySecondFactor, null);
   const step = state2?.step === "2fa" || (state?.step === "2fa" && !state2?.error?.startsWith("Délai")) ? "2fa" : "password";
   const codeRef = useRef<HTMLInputElement>(null);
+  const [show, setShow] = useState(false);
   useEffect(() => { if (step === "2fa") codeRef.current?.focus(); }, [step]);
 
   return (
@@ -20,12 +21,15 @@ export default function LoginPage() {
           </div>
           <label className="block">
             <span className="label">E-mail</span>
-            <input name="email" type="email" required className="input" autoComplete="username" maxLength={200} />
+            <input name="email" type="email" inputMode="email" autoCapitalize="none" spellCheck={false} required autoFocus className="input" autoComplete="username" maxLength={200} />
           </label>
-          <label className="block">
-            <span className="label">Mot de passe</span>
-            <input name="password" type="password" required className="input" autoComplete="current-password" maxLength={200} />
-          </label>
+          <div>
+            <label htmlFor="password" className="label">Mot de passe</label>
+            <div className="relative">
+              <input id="password" name="password" type={show ? "text" : "password"} required className="input pr-24" autoComplete="current-password" maxLength={200} />
+              <button type="button" onClick={() => setShow((v) => !v)} aria-pressed={show} className="absolute inset-y-1 right-1 rounded-lg px-3 text-xs font-medium text-slate-500 hover:bg-slate-100">{show ? "Masquer" : "Afficher"}</button>
+            </div>
+          </div>
           {(state?.error || state2?.error) && <p role="alert" className="text-sm text-rose-600">{state?.error ?? state2?.error}</p>}
           <button className="btn-primary w-full" disabled={pending}>{pending ? "Connexion…" : "Se connecter"}</button>
         </form>

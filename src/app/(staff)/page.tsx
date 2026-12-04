@@ -113,8 +113,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               <li key={d.id}>
                 <Link href={`/prestations/${d.id}`} className="flex items-center gap-3 py-2.5 text-sm hover:text-brand-700">
                   <span className={`w-14 shrink-0 rounded-md py-1 text-center text-xs font-semibold ${days <= 7 ? "bg-brand-600 text-white" : "bg-brand-50 text-brand-700"}`}>J-{days}</span>
-                  <div className="w-24 shrink-0 text-xs text-slate-500">{date(d.eventStart)}<br />{time(d.eventStart!)}</div>
-                  <div className="min-w-0 flex-1"><div className="truncate font-medium">{eventKind(d.eventType).icon} {d.title}</div><div className="truncate text-xs text-slate-500">{[d.venueName, d.venueCity].filter(Boolean).join(", ") || d.client.name}</div></div>
+                  <div className="hidden w-24 shrink-0 text-xs text-slate-500 sm:block">{date(d.eventStart)}<br />{time(d.eventStart!)}</div>
+                  <div className="min-w-0 flex-1"><div className="truncate font-medium">{eventKind(d.eventType).icon} {d.title}</div><div className="truncate text-xs text-slate-500"><span className="sm:hidden">{date(d.eventStart)} · {time(d.eventStart!)} · </span>{[d.venueName, d.venueCity].filter(Boolean).join(", ") || d.client.name}</div></div>
                   <span className="hidden text-xs text-slate-500 sm:block">{d.assignee?.name ?? "non assigné"}</span>
                   {(() => { const pl = parsePrep(d.prepList); if (!pl || !pl.items.length) return null; const n = pl.items.filter((i) => i.done).length; return <span title="Préparation du matériel" className={`badge ${n === pl.items.length ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>📋 {n}/{pl.items.length}</span>; })()}
                   {d.status === "OPTION" && <span className="badge bg-amber-100 text-amber-800">option</span>}

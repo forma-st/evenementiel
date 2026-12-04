@@ -30,19 +30,19 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
       </div>
       <div className="card overflow-x-auto">
         {list.length === 0 ? <Empty>Aucune facture. Facturez depuis l&apos;échéancier d&apos;une prestation.</Empty> : (
-          <table className="table">
+          <table className="table table-cards">
             <thead><tr><th>N°</th><th>Type</th><th>Client</th><th>Prestation</th><th>Émise le</th><th className="text-right">Montant</th><th>Statut</th><th>Plateforme</th></tr></thead>
             <tbody>
               {list.map((i) => (
                 <tr key={i.id} className="hover:bg-slate-50">
-                  <td><Link href={`/factures/${i.id}`} className="font-medium text-link-600 hover:underline">{i.number ?? "Brouillon"}</Link></td>
-                  <td className="text-slate-600">{INVOICE_KINDS[i.kind].label}</td>
-                  <td>{i.client.name}{i.client.type === "COMPANY" && <span className="ml-1 text-xs text-slate-400">(pro)</span>}</td>
-                  <td>{i.dossier ? <Link href={`/prestations/${i.dossier.id}`} className="hover:text-link-600">{i.dossier.reference}</Link> : "—"}</td>
-                  <td>{date(i.issueDate)}</td>
-                  <td className="text-right tabular-nums">{i.kind === "AVOIR" ? "− " : ""}{eur(i.totalTTC - i.deducted)}</td>
-                  <td><Badge className={INVOICE_STATUSES[i.status].color}>{INVOICE_STATUSES[i.status].label}</Badge></td>
-                  <td className="text-xs">{i.status === "BROUILLON" ? "" : i.einvoiceStatus === "DEPOSEE" ? <span className="text-emerald-700">✓ déposée</span> : <span className="text-amber-700">à déposer</span>}</td>
+                  <td data-label="N°"><Link href={`/factures/${i.id}`} className="font-medium text-link-600 hover:underline">{i.number ?? "Brouillon"}</Link></td>
+                  <td data-label="Type" className="text-slate-600">{INVOICE_KINDS[i.kind].label}</td>
+                  <td data-label="Client">{i.client.name}{i.client.type === "COMPANY" && <span className="ml-1 text-xs text-slate-400">(pro)</span>}</td>
+                  <td data-label="Prestation">{i.dossier ? <Link href={`/prestations/${i.dossier.id}`} className="hover:text-link-600">{i.dossier.reference}</Link> : "—"}</td>
+                  <td data-label="Émise le">{date(i.issueDate)}</td>
+                  <td data-label="Montant" className="text-right tabular-nums">{i.kind === "AVOIR" ? "− " : ""}{eur(i.totalTTC - i.deducted)}</td>
+                  <td data-label="Statut"><Badge className={INVOICE_STATUSES[i.status].color}>{INVOICE_STATUSES[i.status].label}</Badge></td>
+                  <td data-label="Plateforme" className="text-xs">{i.status === "BROUILLON" ? "" : i.einvoiceStatus === "DEPOSEE" ? <span className="text-emerald-700">✓ déposée</span> : <span className="text-amber-700">à déposer</span>}</td>
                 </tr>
               ))}
             </tbody>

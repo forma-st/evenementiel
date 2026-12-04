@@ -399,3 +399,27 @@ button:disabled { cursor: progress; }
 .tile-navy { color: #fff; background: radial-gradient(120% 120% at 100% 0%, rgba(91,155,255,.28), transparent 55%), linear-gradient(150deg, #0d1f4a 0%, #0b1a3d 100%); }
 .tile-glow { color: #fff; background: linear-gradient(160deg, #2a62d8 0%, #2f7fd8 55%, #1aa0c0 100%); }
 .tile-navy .muted, .tile-glow .muted { color: rgba(255,255,255,.7); }
+
+/* ---------- Tableaux en cartes sur téléphone ---------- */
+@media (max-width: 639px) {
+  .table-cards thead { display: none; }
+  .table-cards, .table-cards tbody { display: block; width: 100%; }
+  .table-cards tr { display: grid; grid-template-columns: 1fr auto; gap: .15rem .75rem; padding: .85rem 1rem; border-bottom: 1px solid var(--color-slate-100); }
+  .table-cards td { display: block; padding: 0 !important; border: 0 !important; text-align: left !important; min-width: 0; overflow-wrap: anywhere; }
+  .table-cards td:first-child { font-weight: 600; }
+  .table-cards td[data-label]:not([data-label=""]):not(:first-child)::before { content: attr(data-label) " · "; color: var(--color-slate-500); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
+  .table-cards td:last-child { grid-column: 1 / -1; }
+  /* sur téléphone : l'essentiel seulement (le détail reste dans la fiche) */
+  .table-cards td[data-label="HT"], .table-cards td[data-label="Prestation"], .table-cards td[data-label="Plateforme"], .table-cards td[data-label="Lieu"], .table-cards td[data-label="Responsable"], .table-cards td[data-label="Type"], .table-cards td[data-label="Contact"] { display: none; }
+  .table-cards td[data-label="Objet"], .table-cards td[data-label="Client"], .table-cards td[data-label="Ville"] { grid-column: 1 / -1; }
+  .table-cards td[data-label="Objet"]::before, .table-cards td[data-label="Client"]::before, .table-cards td[data-label="Ville"]::before, .table-cards td[data-label="Statut"]::before, .table-cards td[data-label="Montant"]::before, .table-cards td[data-label="TTC"]::before, .table-cards td[data-label="Date"]::before, .table-cards td[data-label="Émise le"]::before { content: none !important; }
+  .table-cards td[data-label="Objet"] { font-weight: 500; }
+  .table-cards td[data-label="Client"] { color: var(--color-slate-500); font-size: .85rem; }
+  .table-cards td[data-label="TTC"], .table-cards td[data-label="Montant"] { font-weight: 600; }
+}
+
+/* ---------- Écrans tactiles : cibles d'au moins 44 px ---------- */
+@media (pointer: coarse) {
+  .btn-primary, .btn-secondary, .input { min-height: 44px; }
+  select.input { min-height: 44px; }
+}

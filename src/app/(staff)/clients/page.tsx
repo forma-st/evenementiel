@@ -39,12 +39,12 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
       />
       <form className="mb-4 flex flex-wrap gap-2">
         <input name="q" defaultValue={q} placeholder="Rechercher nom, e-mail, ville, SIREN…" className="input max-w-sm" />
-        <select name="tag" defaultValue={tag} className="input w-48">
+        <select name="tag" aria-label="Filtrer par étiquette" defaultValue={tag} className="input w-48">
           <option value="">Toutes les étiquettes</option>
           {tags.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
         {p.clientsScope === "all" && (
-          <select name="owner" defaultValue={owner} className="input w-52">
+          <select name="owner" aria-label="Filtrer par responsable" defaultValue={owner} className="input w-52">
             <option value="">Tous les responsables</option>
             <option value="aucun">Sans responsable</option>
             {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
@@ -57,25 +57,25 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
         {clients.length === 0 ? (
           <Empty>Aucun client trouvé.</Empty>
         ) : (
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr><th>Nom</th><th>Contact</th><th>Ville</th><th>Responsable</th><th>Prestations</th><th>Devis</th><th /></tr>
             </thead>
             <tbody>
               {clients.map((c) => (
                 <tr key={c.id} className="hover:bg-slate-50">
-                  <td>
+                  <td data-label="Nom">
                     <Link href={`/clients/${c.id}`} className="font-medium text-link-600 hover:underline">{c.name}</Link>
                     {c.siren && <span className="ml-2 text-xs text-slate-400">{c.siren}</span>}
                     {c.tagList.length > 0 && <div className="mt-1"><TagChips tags={c.tagList} /></div>}
                   </td>
-                  <td className="text-slate-600">{c.email ?? "—"}<div className="text-xs">{c.phone}</div></td>
-                  <td>{c.city ?? "—"}</td>
-                  <td className="text-slate-600">{c.owner?.name ?? "—"}</td>
-                  <td>{c._count.dossiers}</td>
-                  <td>{c._count.quotes}</td>
+                  <td data-label="Contact" className="text-slate-600">{c.email ?? "—"}<div className="text-xs">{c.phone}</div></td>
+                  <td data-label="Ville">{c.city ?? "—"}</td>
+                  <td data-label="Responsable" className="text-slate-600">{c.owner?.name ?? "—"}</td>
+                  <td data-label="Prestations">{c._count.dossiers}</td>
+                  <td data-label="Devis">{c._count.quotes}</td>
                   
-                  <td className="text-right">
+                  <td data-label="" className="text-right">
                     {p.canDeleteClients && (
                       <DeleteClientButton compact action={deleteClient.bind(null, c.id, "/clients")} name={c.name} counts={{ dossiers: c._count.dossiers, quotes: c._count.quotes, tasks: c._count.tasks }} />
                     )}

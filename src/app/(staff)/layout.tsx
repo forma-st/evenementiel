@@ -22,7 +22,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         badges={badges}
         show={{ quotes: p.canViewQuotes, questionnaires: p.canManageQuestionnaires, signatures: p.canSendSignatures, accounting: !!(await myEntity(user.id)), chat: c.teamChat }}
       />
-      <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8 print:p-0">{children}</main>
+      <main className="min-w-0 flex-1 px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-8 print:p-0">{children}</main>
       {c.teamChat && <ChatDock />}
       <Toaster />
     </div>

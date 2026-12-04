@@ -101,7 +101,7 @@ export function ChatDock() {
   };
 
   return (
-    <div className="fixed right-4 bottom-4 z-40 flex flex-col items-end gap-3 print:hidden">
+    <div className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-3 print:hidden md:bottom-4">
       {toast && !open && (
         <div role="status" className="relative w-80 max-w-[calc(100vw-2rem)] animate-[fadein_.2s_ease-out] rounded-xl border border-slate-200 bg-white shadow-xl hover:border-link-500">
           <button onClick={() => { toast.onOpen(); setToast(null); }} className="block w-full p-3 pr-8 text-left">

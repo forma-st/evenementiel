@@ -148,7 +148,7 @@ export function EquipmentBoard({ items, cats, days, periods, save, remove, top }
             {conflicts > 0 && <> <span className="font-semibold text-rose-700">{conflicts} conflit{conflicts > 1 ? "s" : ""} de stock à régler.</span></>}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2"><Link href="/materiel/investissements" className="btn-secondary">🛒 Investissements</Link><Link href="/materiel/demande" className="btn-secondary">📨 Demander du matériel</Link><Link href="/materiel/sortie" className="btn-secondary">🤝 Prêter du matériel</Link><button onClick={() => (adding ? setAdding(false) : openAdd(cat))} className="btn-primary">{adding ? "Fermer" : "+ Ajouter du matériel"}</button></div>
+        <div className="flex flex-wrap gap-2"><Link href="/materiel/investissements" className="btn-secondary">🛒 Investissements</Link><Link href="/materiel/demande" className="btn-secondary">📨 Demander du matériel</Link><Link href="/materiel/sortie" className="btn-secondary">🤝 Prêter du matériel</Link><button onClick={() => (adding ? setAdding(false) : openAdd(cat))} className={`btn-primary ${adding ? "" : "hidden md:inline-flex"}`}>{adding ? "Fermer" : "+ Ajouter du matériel"}</button></div>
       </div>
 
       {adding && (
@@ -326,7 +326,6 @@ export function EquipmentBoard({ items, cats, days, periods, save, remove, top }
       <section aria-labelledby="inventaire" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="inventaire" className="text-lg font-semibold">Inventaire <span className="text-sm font-normal text-slate-500">{filtered.length} article{filtered.length > 1 ? "s" : ""}</span></h2>
-          <button onClick={() => openAdd(cat)} className="btn-secondary py-1.5 text-sm">+ Ajouter du matériel</button>
         </div>
         {filtered.length === 0 && <p className="card p-8 text-center text-sm text-slate-500">Aucun matériel ne correspond. <button onClick={() => { setQ(""); setCat(""); }} className="text-link-600 hover:underline">Effacer les filtres</button></p>}
         {cats.map((c) => {
@@ -402,7 +401,7 @@ export function EquipmentBoard({ items, cats, days, periods, save, remove, top }
       </section>
 
       {/* ajout rapide, toujours à portée de main */}
-      {!adding && <button onClick={() => openAdd(cat)} aria-label="Ajouter du matériel" className="btn-primary fixed right-5 bottom-5 z-30 rounded-full px-5 py-3 shadow-xl print:hidden">+ Matériel</button>}
+      {!adding && <button onClick={() => openAdd(cat)} aria-label="Ajouter du matériel" className="btn-primary fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 rounded-full px-5 py-3 shadow-xl print:hidden md:hidden">+ Matériel</button>}
     </div>
   );
 }

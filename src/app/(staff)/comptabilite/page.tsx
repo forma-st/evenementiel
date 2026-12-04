@@ -127,7 +127,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
                           <summary className="cursor-pointer text-sm text-link-600">Déclarer</summary>
                           <form action={markDeclared.bind(null, p.id)} className="absolute right-8 z-10 mt-1 w-72 space-y-2 rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
                             <p className="text-xs text-slate-600">Montant à saisir sur le portail, case « {act.label.split(" (")[0].split(" — ")[0]} » :</p>
-                            <input name="turnover" defaultValue={Math.round(p.ca)} className="input" />
+                            <input name="turnover" aria-label="Chiffre d'affaires déclaré" defaultValue={Math.round(p.ca)} className="input" />
                             <input name="reference" placeholder="N° de déclaration (facultatif)" className="input" />
                             <button className="btn-primary w-full py-1.5 text-xs">Marquer comme déclarée</button>
                           </form>
@@ -169,13 +169,13 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
 
       <Card title={`Dépenses ${year} — ${eur(expTotal)}`}>
         <form action={addExpense} className="mb-4 grid gap-2 sm:grid-cols-[140px_1fr_1fr_160px_110px_auto]">
-          <input type="date" name="date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" />
+          <input type="date" name="date" aria-label="Date" defaultValue={new Date().toISOString().slice(0, 10)} className="input" />
           <input name="supplier" required placeholder="Fournisseur" className="input" />
           <input name="label" placeholder="Libellé" className="input" />
-          <select name="category" className="input">{Object.entries(CATEGORIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          <select name="category" aria-label="Catégorie" className="input">{Object.entries(CATEGORIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           <input name="amountTTC" required inputMode="decimal" placeholder="Montant TTC" className="input" />
           <button className="btn-primary">Ajouter</button>
-          <select name="method" className="input sm:col-span-2"><option value="">Mode de paiement</option>{PAYMENT_METHODS.map((m) => <option key={m}>{m}</option>)}</select>
+          <select name="method" aria-label="Moyen de paiement" className="input sm:col-span-2"><option value="">Mode de paiement</option>{PAYMENT_METHODS.map((m) => <option key={m}>{m}</option>)}</select>
           <input name="vat" inputMode="decimal" placeholder="dont TVA" className="input" />
           <input type="file" name="receipt" accept="image/*,application/pdf" className="input sm:col-span-3" />
         </form>

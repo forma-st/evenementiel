@@ -96,12 +96,12 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
           <input type="hidden" name="mois" value={`${y}-${pad(m)}`} />
           <input type="hidden" name="vue" value={vue} />
           {perms.eventsScope === "all" && (
-            <select name="membre" defaultValue={membre} className="input w-48">
+            <select name="membre" aria-label="Filtrer par membre" defaultValue={membre} className="input w-48">
               <option value="">Toute l'équipe</option>
               {users.map((u) => <option key={u.id} value={u.id}>{u.id === user.id ? "Mon agenda" : u.name}</option>)}
             </select>
           )}
-          <select name="type" defaultValue={sp.type ?? ""} className="input w-48">
+          <select name="type" aria-label="Filtrer par type d'événement" defaultValue={sp.type ?? ""} className="input w-48">
             <option value="">Tous les types</option>
             {EVENT_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
