@@ -21,6 +21,8 @@ model User {
   icsToken     String?
   dashboardLayout String? // disposition personnalisée du tableau de bord (JSON)
   sessionVersion Int    @default(0) // incrémenté pour déconnecter toutes les sessions
+  resetTokenHash String? // empreinte SHA-256 du lien « mot de passe oublié » (le lien lui-même n'est jamais stocké)
+  resetExpires   DateTime?
   totpSecret   String?   // double authentification (application d'authentification)
   totpEnabled  Boolean   @default(false)
   recoveryCodes String?  // codes de secours (empreintes SHA-256, JSON)
