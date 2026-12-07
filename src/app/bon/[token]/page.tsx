@@ -38,6 +38,7 @@ export default async function GiftPage({ params }: { params: Promise<{ token: st
             <div className="text-right text-sm opacity-90">{g.sessions > 1 ? `${g.sessions} séances · ` : ""}valable jusqu&apos;au {date(g.expiresAt)}</div>
           </div>
         </section>
+        {g.template?.includes && <ul className="card grid gap-1 p-4 text-sm sm:grid-cols-2">{g.template.includes.split("\n").filter(Boolean).map((l) => <li key={l}>✓ {l}</li>)}</ul>}
         <div className="flex flex-wrap justify-center gap-2 print:hidden">
           <a href={`/api/bon/${g.token}/pdf`} className="btn-secondary">📄 Carte à imprimer (PDF)</a>
         </div>

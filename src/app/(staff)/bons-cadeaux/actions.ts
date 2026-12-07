@@ -23,7 +23,8 @@ export async function saveTemplate(id: string | null, _: Res, f: FormData): Prom
   try { await requireManager(); } catch (e) { return { error: (e as Error).message }; }
   const title = s(f, "title", 120), price = n(f, "price");
   if (!title || price == null || price < 0) return { error: "Intitulé et prix requis." };
-  const data = { title, description: s(f, "description", 600), price, durationMin: Math.max(15, Math.min(600, Math.round(n(f, "durationMin") ?? 60))), sessions: Math.max(1, Math.min(20, Math.round(n(f, "sessions") ?? 1))), validityMonths: Math.max(1, Math.min(36, Math.round(n(f, "validityMonths") ?? 12))), bookingMode: s(f, "bookingMode") === "DEMANDE" ? "DEMANDE" : "CRENEAU", emoji: (s(f, "emoji", 8) ?? "🎁"), color: /^#[0-9a-f]{6}$/i.test(s(f, "color") ?? "") ? s(f, "color")! : "#1d5fd6", position: Math.round(n(f, "position") ?? 0) };
+  const data = { title, description: s(f, "description", 600), price, durationMin: Math.max(15, Math.min(600, Math.round(n(f, "durationMin") ?? 60))), sessions: Math.max(1, Math.min(20, Math.round(n(f, "sessions") ?? 1))), validityMonths: Math.max(1, Math.min(36, Math.round(n(f, "validityMonths") ?? 12))), bookingMode: s(f, "bookingMode") === "DEMANDE" ? "DEMANDE" : "CRENEAU", emoji: (s(f, "emoji", 8) ?? "🎁"), color: /^#[0-9a-f]{6}$/i.test(s(f, "color") ?? "") ? s(f, "color")! : "#1d5fd6", position: Math.round(n(f, "position") ?? 0), includes: s(f, "includes", 2000), slug: (s(f, "slug", 60) ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || null };
+  if (data.slug && (await db.giftTemplate.findFirst({ where: { slug: data.slug, ...(id ? { NOT: { id } } : {}) } }))) return { error: "Cette adresse courte est déjà prise par un autre modèle." };
   if (id) await db.giftTemplate.update({ where: { id }, data }); else await db.giftTemplate.create({ data });
   revalidatePath("/bons-cadeaux");
   return { ok: "Modèle enregistré." };
@@ -126,3 +127,13 @@ export async function cancelBooking(bookingId: string) {
 }
 
 export async function getSlotsForForm() { await requireStaff(); return getSlotSettings(); }
+
+/** Lien de paiement (Revolut, SumUp, PayPal…) proposé sur la boutique. */
+export async function savePayLink(_: Res, f: FormData): Promise<Res> {
+  try { await requireManager(); } catch (e) { return { error: (e as Error).message }; }
+  const v = s(f, "payLink", 500) ?? "";
+  if (v && !/^https:\/\/[^\s]+$/.test(v)) return { error: "Le lien doit commencer par https://" };
+  await db.setting.upsert({ where: { key: "gift.payLink" }, update: { value: v }, create: { key: "gift.payLink", value: v } });
+  revalidatePath("/bons-cadeaux");
+  return { ok: v ? "Lien de paiement enregistré." : "Lien de paiement retiré." };
+}

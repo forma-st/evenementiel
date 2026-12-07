@@ -12,6 +12,8 @@ export function TemplateFields({ t }: { t?: GiftTemplate | null }) {
       <label><span className="label">Validité (mois)</span><input name="validityMonths" type="number" min={1} max={36} defaultValue={t?.validityMonths ?? 12} className="input" /></label>
       <label className="sm:col-span-2"><span className="label">Réservation</span><select name="bookingMode" defaultValue={t?.bookingMode ?? "CRENEAU"} className="input"><option value="CRENEAU">Le bénéficiaire choisit un créneau libre</option><option value="DEMANDE">Il propose ses dates, vous confirmez</option></select></label>
       <label><span className="label">Couleur</span><input name="color" type="color" defaultValue={t?.color ?? "#1d5fd6"} className="input h-10 p-1" /></label>
+      <label className="sm:col-span-6"><span className="label">Ce qui est compris (une ligne par élément)</span><textarea name="includes" rows={3} defaultValue={t?.includes ?? ""} placeholder={"Déplacement compris\nGalerie privée en ligne"} className="input" /></label>
+      <label className="sm:col-span-3"><span className="label">Adresse courte du lien direct (facultatif)</span><input name="slug" defaultValue={t?.slug ?? ""} placeholder="decouverte-animaux" className="input" /></label>
       <input type="hidden" name="position" value={t?.position ?? 0} />
     </div>
   );

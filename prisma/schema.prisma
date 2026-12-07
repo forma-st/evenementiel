@@ -892,12 +892,16 @@ model GiftTemplate {
   sessions       Int        @default(1)    // nombre de séances incluses
   validityMonths Int        @default(12)
   bookingMode    String     @default("CRENEAU") // CRENEAU : choix libre dans les disponibilités | DEMANDE : dates souhaitées, confirmées par l'équipe
+  slug           String?    // adresse courte pour un lien direct : /cadeau?m=decouverte-animaux
+  includes       String?    // ce qui est compris, une ligne par élément (affiché sur la boutique et le bon)
   emoji          String     @default("🎁")
   color          String     @default("#1d5fd6")
   active         Boolean    @default(true)
   position       Int        @default(0)
   createdAt      DateTime   @default(now())
   cards          GiftCard[]
+
+  @@index([slug])
 }
 
 /// Bon cadeau vendu (code à saisir ou lien secret pour réserver)

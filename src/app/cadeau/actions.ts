@@ -36,5 +36,5 @@ export async function buyGift(_: BuyState, f: FormData): Promise<BuyState> {
   const pay = await db.payment.create({ data: { giftCardId: g.id, label: `Bon cadeau ${g.code} — ${t.title}`, amount: t.price, token: randomBytes(18).toString("base64url"), dueDate: new Date() } });
   const managers = await db.user.findMany({ where: { role: { in: ["ADMIN", "MANAGER"] }, active: true }, select: { id: true } });
   await notify(managers.map((m) => m.id), { type: "SYSTEM", title: `🎁 Nouveau bon cadeau commandé : ${t.title}`, body: `${buyerName} pour ${recipientName} · ${eur(t.price)} · ${online ? "carte bancaire" : "virement / sur place"}`, link: `/bons-cadeaux/${g.id}` });
-  redirect(online ? `/cadeau/payer/${pay.token}` : `/cadeau/merci?b=${g.token}`);
+  redirect(online ? `/cadeau/payer/${pay.token}` : `/cadeau/merci?b=${g.token}${s(f, "pay") === "LIEN" ? "&lien=1" : ""}`);
 }

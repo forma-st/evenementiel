@@ -27,6 +27,22 @@ async function main() {
       { title: "Initiation DJ (2 h)", description: "Prise en main des platines, calage des morceaux et premier mix enregistré.", price: 90, durationMin: 120, emoji: "🎧", color: "#7c3aed", position: 4 },
     ] });
   });
+  // formules « séance photo animaux » : catalogue (devis) et bons cadeaux
+  await once("seed.animaux.v1", async () => {
+    const includes = "Déplacement compris dans les Yvelines et l'Eure-et-Loir\nÉchange et conseils avant la séance\nGalerie privée en ligne et retouche\nLivraison des fichiers HD\nTous les animaux du foyer, avec ou sans leurs humains";
+    const F = [
+      { slug: "decouverte-animaux", title: "Séance photo animaux · Découverte (30 à 40 min)", short: "6 photos HD retouchées", price: 120, durationMin: 40, emoji: "🐾", color: "#0e7490" },
+      { slug: "essentielle-animaux", title: "Séance photo animaux · Essentielle (1 h)", short: "12 photos HD retouchées", price: 190, durationMin: 60, emoji: "🐕", color: "#b45309" },
+      { slug: "complicite-animaux", title: "Séance photo animaux · Complicité (1 h 30)", short: "25 photos HD retouchées + 1 tirage 20×30", price: 290, durationMin: 90, emoji: "💛", color: "#7c3aed" },
+    ];
+    for (const [k, f] of F.entries()) {
+      if (!(await db.giftTemplate.findFirst({ where: { slug: f.slug } })))
+        await db.giftTemplate.create({ data: { slug: f.slug, title: f.title, description: `${f.short}. En extérieur, à domicile ou en studio.`, includes, price: f.price, durationMin: f.durationMin, validityMonths: 12, bookingMode: "DEMANDE", emoji: f.emoji, color: f.color, position: -10 + k } });
+      const label = f.title.replace("Séance photo animaux · ", "Séance photo animaux — ");
+      if (!(await db.catalogItem.findFirst({ where: { label } })))
+        await db.catalogItem.create({ data: { category: "PHOTO", label, description: `${f.short}. ${includes.split("\n").join(" · ")}.`, unit: "forfait", unitPrice: f.price, position: (await db.catalogItem.count()) } });
+    }
+  });
   await once("seed.questionnaires.v1", async () => {
     for (const t of [T.DEMANDE_DEVIS, T.PREPARATION_SOIREE, T.PREPARATION_PHOTO, T.SATISFACTION])
       await db.questionnaire.create({ data: { title: t.title, description: t.description, fields: JSON.stringify(t.fields) } });

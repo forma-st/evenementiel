@@ -9,7 +9,11 @@ import { ResultForm } from "@/components/ResultForm";
 import { CopyLink } from "@/components/CopyLink";
 import { Fold } from "@/components/Fold";
 import { TemplateFields } from "./TemplateFields";
-import { saveSlots, saveTemplate, sellGift, toggleTemplate } from "./actions";
+import { savePayLink, saveSlots, saveTemplate, sellGift, toggleTemplate } from "./actions";
+import { LinkMaker } from "./LinkMaker";
+import { getPayLink } from "@/lib/gifts";
+import { isStripeConfigured } from "@/lib/stripe";
+import { getCompany } from "@/lib/company";
 
 export const metadata = { title: "Bons cadeaux" };
 const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
@@ -28,6 +32,7 @@ export default async function Gifts({ searchParams }: { searchParams: Promise<{ 
     getSlotSettings(),
     db.giftBooking.count({ where: { status: "DEMANDE" } }),
   ]);
+  const [payLink, company] = await Promise.all([getPayLink(), getCompany()]);
   const sold = await db.giftCard.aggregate({ where: { status: { in: ["ACTIF", "UTILISE"] }, paidAt: { gte: new Date(new Date().getFullYear(), 0, 1) } }, _sum: { amount: true }, _count: true });
   const open = await db.giftCard.aggregate({ where: { status: "ACTIF", expiresAt: { gte: new Date() } }, _sum: { amount: true }, _count: true });
   const tab = (k: string, l: string) => <Link href={`?f=${k}`} className={`rounded-full px-3 py-1.5 text-sm ${f === k ? "bg-ink text-white" : "card hover:bg-slate-50"}`}>{l}</Link>;
@@ -64,6 +69,24 @@ export default async function Gifts({ searchParams }: { searchParams: Promise<{ 
           </table>
         </div>
       </section>
+
+      <Fold id="gift-link" title="🔗 Envoyer un lien prérempli à un client" summary="le bon choisi et ses coordonnées déjà remplis" defaultOpen>
+        <div className="p-5"><LinkMaker base={baseUrl()} templates={templates.filter((t) => t.active).map((t) => ({ key: t.slug ?? t.id, label: `${t.emoji} ${t.title} — ${eur(t.price)}` }))} /></div>
+      </Fold>
+
+      <Fold id="gift-pay" title="💳 Moyens de paiement de la boutique" summary={[company.iban ? "virement" : "", isStripeConfigured() ? "carte (Stripe)" : "", payLink ? "lien de paiement" : ""].filter(Boolean).join(" · ") || "aucun en ligne"}>
+        <div className="space-y-4 p-5 text-sm">
+          <ul className="space-y-1">
+            <li>{company.iban ? "✅" : "⚠️"} <b>Virement</b> : {company.iban ? `l'IBAN de Paramètres › Entreprise est affiché, avec le code du bon en référence.` : "renseignez votre IBAN dans Paramètres › Entreprise pour l'afficher."}</li>
+            <li>{isStripeConfigured() ? "✅" : "➖"} <b>Carte bancaire via Stripe</b> : {isStripeConfigured() ? "actif, le bon part dès le paiement." : "non configuré (variables STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET)."}</li>
+            <li>{payLink ? "✅" : "➖"} <b>Lien de paiement</b> (Revolut, SumUp, PayPal…) : {payLink ? "proposé sur la boutique ; validez le bon à réception." : "à renseigner ci-dessous."}</li>
+          </ul>
+          {manager && <ResultForm action={savePayLink} submit="Enregistrer le lien" className="space-y-2">
+            <label className="block"><span className="label">Lien de paiement</span><input name="payLink" defaultValue={payLink} placeholder="https://revolut.me/votre-nom" className="input" /></label>
+            <p className="text-xs text-slate-500">Dans le lien, <code>{"{montant}"}</code> est remplacé par le prix du bon et <code>{"{code}"}</code> par son code, si votre outil de paiement les accepte. Sinon le montant et le code sont affichés au client à côté du bouton.</p>
+          </ResultForm>}
+        </div>
+      </Fold>
 
       <Fold id="gift-sell" title="🧾 Vendre un bon au bureau" summary="paiement sur place, salon, téléphone" defaultOpen={false}>
         <div className="p-5">

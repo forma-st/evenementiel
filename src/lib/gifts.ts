@@ -97,6 +97,10 @@ export async function freeSlots(durationMin: number) {
   return days;
 }
 
+/** Lien de paiement externe (Revolut, SumUp, PayPal…) : {montant} et {code} sont remplacés. */
+export async function getPayLink() { return (await db.setting.findUnique({ where: { key: "gift.payLink" } }))?.value ?? ""; }
+export const fillPayLink = (tpl: string, amount: number, code: string) => tpl.replace(/\{montant\}/g, amount.toFixed(2)).replace(/\{code\}/g, encodeURIComponent(code));
+
 /* ---------------------------------------------------------------- cycle de vie */
 
 const managers = async () => (await db.user.findMany({ where: { role: { in: ["ADMIN", "MANAGER"] }, active: true }, select: { id: true } })).map((u) => u.id);
