@@ -41,6 +41,8 @@ export async function saveVitrine(_: Res, f: FormData): Promise<Res> {
     accent: /^#[0-9a-f]{6}$/i.test(s(f, "accent")) ? s(f, "accent") : cur.accent,
     families: f.getAll("families").map(String).filter(Boolean),
     steps: s(f, "steps", 2000),
+    theme: (["clair", "noir", "blanc", "sombre"] as const).find((x) => x === s(f, "theme")) ?? "clair",
+    quotes: s(f, "quotes", 4000),
     showGift: f.get("showGift") === "on", showEvents: f.get("showEvents") === "on",
     gallery,
   };

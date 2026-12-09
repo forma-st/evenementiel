@@ -23,6 +23,10 @@ export type Vitrine = {
   instagram: string;
   facebook: string;
   accent: string;
+  /** style de la page : éditorial crème, éditorial noir, blanc et or, ou moderne sombre (matthieulandon.fr) */
+  theme: "clair" | "noir" | "blanc" | "sombre";
+  /** avis clients, un par ligne : texte | auteur, date */
+  quotes: string;
   families: string[]; // rubriques de séances affichées, dans l'ordre
   steps: string; // « Comment ça se passe », une étape par ligne : Titre | texte
   gallery: GalleryItem[];
@@ -50,6 +54,8 @@ export const DEFAULT_VITRINE: Vitrine = {
   instagram: "",
   facebook: "",
   accent: "#e8b86d",
+  theme: "clair",
+  quotes: "",
   families: ["Animaux", "Studio mobile", "Lifestyle"],
   steps: "On échange | Un appel ou un message pour imaginer la séance : lieu, envies, tenues, nombre de personnes et d'animaux.\nLa séance | Sans poses figées : je vous guide simplement, on joue, on se balade, les enfants et les chiens font leur vie.\nVotre galerie | Sous deux semaines, vos photos retouchées arrivent dans une galerie privée à télécharger et à partager.",
   gallery: [...g("famille", 9), ...g("animaux", 1), ...g("mariage", 10), ...g("evenement", 44), ...[1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((n) => ({ url: `/vitrine/nature-${n}.jpg`, cat: "nature", caption: "" })), ...g("immobilier", 8)],
@@ -70,4 +76,5 @@ export const thumb = (url: string, w = 640) => (url.startsWith("/") ? `/_next/im
 export const publicUrl = (v: Vitrine, base: string) => (v.domain ? `https://${v.domain}` : `${base}/photo`);
 
 export const catLabel = (v: Vitrine, cat: string) => v.galleryCats.map((x) => x.split(":")).find(([k]) => k === cat)?.[1] ?? cat;
+export const parseQuotes = (s: string) => s.split("\n").map((l) => l.split("|").map((x) => x.trim())).filter(([t]) => t).map(([text, who]) => ({ text, who: who ?? "" }));
 export const parseSteps = (s: string) => s.split("\n").map((l) => l.split("|").map((x) => x.trim())).filter(([t]) => t).map(([title, text]) => ({ title, text: text ?? "" }));

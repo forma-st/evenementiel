@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Space_Grotesk } from "next/font/google";
+import { Cormorant_Garamond, Space_Grotesk } from "next/font/google";
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
 import { baseUrl } from "@/lib/merge";
-import { catLabel, getVitrine, parseSteps, publicUrl, thumb } from "@/lib/vitrine";
+import { catLabel, getVitrine, parseQuotes, parseSteps, publicUrl, thumb } from "@/lib/vitrine";
 import { Gallery } from "./Gallery";
 import { BookForm } from "./BookForm";
 import "./photo.css";
 
 const grotesk = Space_Grotesk({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-grotesk", display: "swap" });
+const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["300", "400", "500"], style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,10 +25,12 @@ const dur = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m %
 const lines = (s: string | null) => (s ?? "").split("\n").map((x) => x.trim()).filter(Boolean);
 
 /** Page vitrine du photographe, à partager : séances, galerie, bons cadeaux, réservation. */
-export default async function PhotoPage({ searchParams }: { searchParams: Promise<{ formule?: string }> }) {
+export default async function PhotoPage({ searchParams }: { searchParams: Promise<{ formule?: string; style?: string }> }) {
   const v = await getVitrine();
   if (!v.enabled && !(await currentUser())) notFound();
-  const { formule } = await searchParams;
+  const { formule, style } = await searchParams;
+  // aperçu d'un autre style sans l'enregistrer : /photo?style=noir
+  const theme = (["clair", "noir", "blanc", "sombre"] as const).find((x) => x === style) ?? v.theme;
   const templates = await db.giftTemplate.findMany({ where: { active: true, family: { in: v.families } }, orderBy: [{ position: "asc" }, { price: "asc" }] });
   const fams = v.families.map((f) => ({ name: f, items: templates.filter((t) => t.family === f) })).filter((f) => f.items.length);
   // ce qui est compris dans toutes les formules : affiché une seule fois
@@ -35,10 +38,11 @@ export default async function PhotoPage({ searchParams }: { searchParams: Promis
   const common = all.length ? all[0].filter((l) => all.every((x) => x.includes(l))) : [];
   const cats = v.galleryCats.map((x) => x.split(":") as [string, string]);
   const steps = parseSteps(v.steps);
+  const quotes = parseQuotes(v.quotes);
   const wa = v.whatsapp ? `https://wa.me/${v.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent("Bonjour Matthieu, je voudrais des infos pour une séance photo.")}` : "";
   const short = (t: { title: string; family: string | null }) => t.title.replace(/^Séance photo animaux · |^Studio mobile · |^Lifestyle · /, "");
   return (
-    <div className={`vt ${grotesk.variable}`} style={{ ["--vt-accent" as string]: v.accent }}>
+    <div className={`vt ${theme === "sombre" ? "" : `vt-light vt-${theme}`} ${grotesk.variable} ${serif.variable}`} style={theme === "sombre" ? { ["--vt-accent" as string]: v.accent } : undefined}>
       <nav className="vt-nav" aria-label="Navigation">
         <div className="vt-wrap">
           <a href="#top" className="vt-brand">{v.name}</a>
@@ -65,7 +69,7 @@ export default async function PhotoPage({ searchParams }: { searchParams: Promis
             {common.length > 0 && <div className="vt-always">{common.map((c) => <span key={c}>{c}</span>)}</div>}
             {fams.map((f) => (
               <div key={f.name} className="vt-fam">
-                <h3>{f.items[0].emoji} {f.name} <small>{f.name === "Animaux" ? "vos compagnons, seuls ou avec vous" : f.name === "Studio mobile" ? "fond et lumière de studio, chez vous ou en salle" : f.name === "Lifestyle" ? "à la maison ou en extérieur, en lumière naturelle" : ""}</small></h3>
+                <h3><span className="vt-emo" aria-hidden>{f.items[0].emoji}</span> {f.name} <small>{f.name === "Animaux" ? "vos compagnons, seuls ou avec vous" : f.name === "Studio mobile" ? "fond et lumière de studio, chez vous ou en salle" : f.name === "Lifestyle" ? "à la maison ou en extérieur, en lumière naturelle" : ""}</small></h3>
                 <div className="vt-cards">
                   {f.items.map((t) => { const extra = lines(t.includes).filter((l) => !common.includes(l)); return (
                     <article key={t.id} className="vt-card">
@@ -78,6 +82,17 @@ export default async function PhotoPage({ searchParams }: { searchParams: Promis
                 </div>
               </div>
             ))}
+          </div>
+        </section>
+      )}
+
+      {quotes.length > 0 && (
+        <section className="vt-quotes" aria-label="Avis clients">
+          <div className="vt-wrap">
+            <div className="vt-qmark" aria-hidden>“</div>
+            <div className={`vt-qlist n${Math.min(quotes.length, 3)}`}>
+              {quotes.slice(0, 3).map((q) => <figure key={q.text}><blockquote>{q.text}</blockquote>{q.who && <figcaption>{q.who}</figcaption>}</figure>)}
+            </div>
           </div>
         </section>
       )}
