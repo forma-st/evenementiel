@@ -893,6 +893,7 @@ model GiftTemplate {
   validityMonths Int        @default(12)
   bookingMode    String     @default("CRENEAU") // CRENEAU : choix libre dans les disponibilités | DEMANDE : dates souhaitées, confirmées par l'équipe
   slug           String?    // adresse courte pour un lien direct : /cadeau?m=decouverte-animaux
+  family         String?    // rubrique sur la page vitrine : Animaux, Studio mobile, Lifestyle…
   includes       String?    // ce qui est compris, une ligne par élément (affiché sur la boutique et le bon)
   emoji          String     @default("🎁")
   color          String     @default("#1d5fd6")

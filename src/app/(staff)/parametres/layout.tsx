@@ -14,7 +14,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
     { href: "/parametres/comptabilite", label: "Comptabilité" },
     ...(admin ? [{ href: "/parametres/equipe", label: "Équipe" }, { href: "/parametres/droits", label: "Droits d'accès" }, { href: "/parametres/acces", label: "Accès et connexions" }] : []),
     ...(p.canManageTags ? [{ href: "/parametres/etiquettes", label: "Étiquettes" }] : []),
-    ...(admin || user.role === "MANAGER" ? [{ href: "/parametres/automatisations", label: "Automatisations" }, { href: "/parametres/emails", label: "Modèles d'e-mails" }] : []),
+    ...(admin || user.role === "MANAGER" ? [{ href: "/parametres/vitrine", label: "Page vitrine" }, { href: "/parametres/automatisations", label: "Automatisations" }, { href: "/parametres/emails", label: "Modèles d'e-mails" }] : []),
     { href: "/parametres/integrations", label: "Intégrations" },
   ];
   return (

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-/** Seul le formulaire de demande de devis peut être indexé ; tout le reste est privé. */
+/** Pages publiques indexables : la vitrine, la boutique de bons cadeaux et la demande de devis ; tout le reste est privé. */
 export default function robots(): MetadataRoute.Robots {
-  return { rules: [{ userAgent: "*", allow: "/demande", disallow: "/" }] };
+  return { rules: [{ userAgent: "*", allow: ["/photo", "/cadeau", "/demande", "/vitrine/"], disallow: "/" }] };
 }

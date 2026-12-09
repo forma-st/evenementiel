@@ -70,6 +70,11 @@ async function main() {
     for (const o of opts) if (!(await db.catalogItem.findFirst({ where: { label: o.label } })))
       await db.catalogItem.create({ data: { category: "OPTION", label: o.label, unit: o.unit, unitPrice: o.unitPrice, clientOption: true, position: await db.catalogItem.count() } });
   });
+  // rubriques des séances sur la page vitrine
+  await once("seed.vitrine.v1", async () => {
+    const fam: Record<string, string> = { "decouverte-animaux": "Animaux", "essentielle-animaux": "Animaux", "complicite-animaux": "Animaux", "mini-studio": "Studio mobile", "studio-famille": "Studio mobile", "mini-seance-theme": "Studio mobile", lifestyle: "Lifestyle", "lifestyle-journee": "Lifestyle" };
+    for (const [slug, family] of Object.entries(fam)) await db.giftTemplate.updateMany({ where: { slug, family: null }, data: { family } });
+  });
   await once("seed.questionnaires.v1", async () => {
     for (const t of [T.DEMANDE_DEVIS, T.PREPARATION_SOIREE, T.PREPARATION_PHOTO, T.SATISFACTION])
       await db.questionnaire.create({ data: { title: t.title, description: t.description, fields: JSON.stringify(t.fields) } });
