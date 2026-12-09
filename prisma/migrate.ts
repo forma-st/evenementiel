@@ -43,6 +43,33 @@ async function main() {
         await db.catalogItem.create({ data: { category: "PHOTO", label, description: `${f.short}. ${includes.split("\n").join(" · ")}.`, unit: "forfait", unitPrice: f.price, position: (await db.catalogItem.count()) } });
     }
   });
+  // studio mobile et lifestyle : catalogue (devis) et bons cadeaux
+  await once("seed.famille.v1", async () => {
+    const base = "Déplacement compris dans les Yvelines et l'Eure-et-Loir\nÉchange et conseils avant la séance\nGalerie privée en ligne et retouche\nLivraison des fichiers HD\nAnimaux bienvenus";
+    const studio = "Studio mobile installé chez vous, dans une salle ou chez un partenaire : fond papier et éclairage professionnel";
+    const life = "À domicile ou en extérieur, en lumière naturelle : des moments vrais, sans poses figées";
+    const F = [
+      { slug: "mini-studio", title: "Studio mobile · Mini-studio (20 à 30 min)", short: "5 photos HD retouchées", more: studio, price: 110, durationMin: 30, emoji: "📸", color: "#1d5fd6" },
+      { slug: "studio-famille", title: "Studio mobile · Studio famille (1 h)", short: "12 photos HD retouchées", more: studio, price: 190, durationMin: 60, emoji: "👨‍👩‍👧‍👦", color: "#0f766e" },
+      { slug: "mini-seance-theme", title: "Mini-séance à thème (15 min)", short: "4 photos HD retouchées, décor de saison (Noël, fête des mères…)", more: "Journées de mini-séances en studio mobile, dates annoncées à l'avance", price: 69, durationMin: 15, emoji: "🎄", color: "#b91c1c" },
+      { slug: "lifestyle", title: "Lifestyle · Séance famille (1 h)", short: "15 photos HD retouchées", more: life, price: 220, durationMin: 60, emoji: "🏡", color: "#a16207" },
+      { slug: "lifestyle-journee", title: "Lifestyle · Une journée chez nous (2 h)", short: "30 photos HD retouchées + 1 tirage 20×30", more: life, price: 340, durationMin: 120, emoji: "☀️", color: "#c2410c" },
+    ];
+    for (const [k, f] of F.entries()) {
+      if (!(await db.giftTemplate.findFirst({ where: { slug: f.slug } })))
+        await db.giftTemplate.create({ data: { slug: f.slug, title: f.title, description: `${f.short}. ${f.more}.`, includes: base, price: f.price, durationMin: f.durationMin, validityMonths: 12, bookingMode: "DEMANDE", emoji: f.emoji, color: f.color, position: -5 + k } });
+      const label = f.title.replace(" · ", " — ");
+      if (!(await db.catalogItem.findFirst({ where: { label } })))
+        await db.catalogItem.create({ data: { category: "PHOTO", label, description: `${f.short}. ${f.more}. ${base.split("\n").join(" · ")}.`, unit: "forfait", unitPrice: f.price, position: await db.catalogItem.count() } });
+    }
+    const opts = [
+      { label: "Photo HD retouchée supplémentaire", unit: "piece", unitPrice: 15 },
+      { label: "Tirage d'art 30×40", unit: "piece", unitPrice: 45 },
+      { label: "Album photo 25×25 (20 pages)", unit: "forfait", unitPrice: 250 },
+    ];
+    for (const o of opts) if (!(await db.catalogItem.findFirst({ where: { label: o.label } })))
+      await db.catalogItem.create({ data: { category: "OPTION", label: o.label, unit: o.unit, unitPrice: o.unitPrice, clientOption: true, position: await db.catalogItem.count() } });
+  });
   await once("seed.questionnaires.v1", async () => {
     for (const t of [T.DEMANDE_DEVIS, T.PREPARATION_SOIREE, T.PREPARATION_PHOTO, T.SATISFACTION])
       await db.questionnaire.create({ data: { title: t.title, description: t.description, fields: JSON.stringify(t.fields) } });
