@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { baseUrl } from "@/lib/merge";
-import { getVitrine } from "@/lib/vitrine";
+import { getVitrine, publicUrl, thumb } from "@/lib/vitrine";
 import { ResultForm } from "@/components/ResultForm";
 import { CopyLink } from "@/components/CopyLink";
 import { PhotoUpload } from "./PhotoUpload";
@@ -24,7 +24,7 @@ export default async function VitrineSettings() {
     <div className="space-y-6">
       <div className="card flex flex-wrap items-center gap-3 p-4">
         <div className="min-w-0 flex-1"><b>Votre page vitrine</b><div className="text-sm text-slate-500">Séances, galerie, bons cadeaux et formulaire de réservation, à partager partout.</div></div>
-        <CopyLink url={`${baseUrl()}/photo`} label="Copier le lien" />
+        <CopyLink url={publicUrl(v, baseUrl())} label="Copier le lien" />
         <a href="/photo" target="_blank" className="btn-primary">Voir la page ↗</a>
       </div>
 
@@ -37,6 +37,7 @@ export default async function VitrineSettings() {
           <label className="sm:col-span-2"><span className="label">Phrase d&apos;introduction</span><textarea name="intro" rows={2} defaultValue={v.intro} className="input" /></label>
           <label className="sm:col-span-2"><span className="label">À propos (une ligne vide entre les paragraphes)</span><textarea name="about" rows={5} defaultValue={v.about} className="input" /></label>
           <F k="zone" label="Zone d'intervention" wide />
+          <label className="sm:col-span-2"><span className="label">Nom de domaine du site (une fois relié dans Vercel)</span><input name="domain" defaultValue={v.domain} placeholder="matthieulandon.fr" className="input" /><span className="mt-1 block text-xs text-slate-500">Laissez vide tant que le domaine n&apos;affiche pas encore cette page : le lien partagé sera alors celui du CRM (…/photo).</span></label>
           <label><span className="label">Couleur d&apos;accent</span><input name="accent" type="color" defaultValue={v.accent} className="input h-10 p-1" /></label>
           <F k="heroPosition" label="Cadrage de la photo d'accueil" ph="center 35%" />
         </section>
@@ -65,7 +66,7 @@ export default async function VitrineSettings() {
             {v.gallery.map((g) => (
               <div key={g.url} className="space-y-1.5 rounded-xl p-1.5 ring-1 ring-slate-200">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={g.url} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
+                <img src={thumb(g.url, 256)} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
                 <input type="hidden" name="g_url" value={g.url} />
                 <select name="g_cat" defaultValue={g.cat} aria-label="Catégorie" className="input py-1 text-xs">{cats.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                 <input name="g_cap" defaultValue={g.caption} placeholder="Légende" aria-label="Légende" className="input py-1 text-xs" />

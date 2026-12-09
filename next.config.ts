@@ -33,8 +33,21 @@ const common = [
   { key: "X-DNS-Prefetch-Control", value: "off" },
 ];
 
+// domaine du site photo (matthieulandon.fr) : sa page d'accueil affiche la page vitrine
+const SITE_HOST = { type: "host" as const, value: "(www\\.)?matthieulandon\\.fr" };
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async rewrites() {
+    return { beforeFiles: [{ source: "/", has: [SITE_HOST], destination: "/photo" }], afterFiles: [], fallback: [] };
+  },
+  async redirects() {
+    // anciennes pages du site Hostinger, pour garder les liens et le référencement
+    return [
+      { source: "/:page(nature|portraits|evenements|mariage|immobilier|contact|a-propos)", has: [SITE_HOST], destination: "/#galerie", permanent: true },
+      { source: "/photo", has: [SITE_HOST], destination: "/", permanent: true },
+    ];
+  },
   async headers() {
     return [
       { source: "/((?!demande$|location$|cadeau$|api/).*)", headers: [...common, { key: "Content-Security-Policy", value: csp("'self'") }, { key: "X-Frame-Options", value: "SAMEORIGIN" }] },

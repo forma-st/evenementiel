@@ -32,6 +32,7 @@ export async function saveVitrine(_: Res, f: FormData): Promise<Res> {
     enabled: f.get("enabled") === "on",
     name: s(f, "name", 80) || cur.name,
     tagline: s(f, "tagline", 160), intro: s(f, "intro", 400), about: s(f, "about", 3000), zone: s(f, "zone", 160),
+    domain: s(f, "domain", 100).toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/[^a-z0-9.-]/g, ""),
     heroImage: urlOk(hero) ? hero : cur.heroImage, heroPosition: s(f, "heroPosition", 40) || "center 35%",
     aboutImage: urlOk(s(f, "aboutImage", 500)) ? s(f, "aboutImage", 500) : "",
     email: s(f, "email", 160), phone: s(f, "phone", 30), whatsapp: s(f, "whatsapp", 20).replace(/\D/g, ""),

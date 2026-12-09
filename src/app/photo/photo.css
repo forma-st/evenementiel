@@ -53,6 +53,7 @@
 .vt-tab { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--vt-line); background: transparent; color: var(--vt-mute); font-size: 14px; cursor: pointer; }
 .vt-tab[aria-selected="true"] { background: var(--vt-ink); color: var(--vt-bg); border-color: var(--vt-ink); font-weight: 600; }
 .vt-masonry { columns: 3 280px; column-gap: 12px; }
+.vt-more { display: flex; justify-content: center; margin-top: 22px; }
 .vt-shot { display: block; width: 100%; padding: 0; margin: 0 0 12px; border: 0; background: none; cursor: zoom-in; break-inside: avoid; border-radius: 14px; overflow: hidden; }
 .vt-shot img { width: 100%; display: block; transition: transform .5s; }
 .vt-shot:hover img { transform: scale(1.03); }
@@ -99,3 +100,4 @@
   .vt-hero .vt-wrap { padding-bottom: 48px; }
 }
 @media (prefers-reduced-motion: reduce) { .vt * { transition: none !important; } }
+@media (max-width: 560px) { .vt-masonry { columns: 2; column-gap: 8px; } .vt-shot { margin-bottom: 8px; } }

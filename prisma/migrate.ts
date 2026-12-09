@@ -75,6 +75,18 @@ async function main() {
     const fam: Record<string, string> = { "decouverte-animaux": "Animaux", "essentielle-animaux": "Animaux", "complicite-animaux": "Animaux", "mini-studio": "Studio mobile", "studio-famille": "Studio mobile", "mini-seance-theme": "Studio mobile", lifestyle: "Lifestyle", "lifestyle-journee": "Lifestyle" };
     for (const [slug, family] of Object.entries(fam)) await db.giftTemplate.updateMany({ where: { slug, family: null }, data: { family } });
   });
+  // page vitrine : ajoute à une galerie déjà enregistrée les photos reprises de matthieulandon.fr
+  await once("seed.vitrine.photos.v2", async () => {
+    const row = await db.setting.findUnique({ where: { key: "vitrine" } });
+    if (!row) return;
+    const v = JSON.parse(row.value) as { gallery?: { url: string; cat: string; caption: string }[] };
+    if (!v.gallery) return;
+    const range = (cat: string, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => ({ url: `/vitrine/${cat}-${from + i}.jpg`, cat, caption: "" }));
+    const add = [...range("mariage", 7, 10), ...range("evenement", 10, 44), ...range("nature", 6, 13), ...range("immobilier", 4, 8)];
+    const have = new Set(v.gallery.map((x) => x.url));
+    v.gallery.push(...add.filter((x) => !have.has(x.url)));
+    await db.setting.update({ where: { key: "vitrine" }, data: { value: JSON.stringify(v) } });
+  });
   await once("seed.questionnaires.v1", async () => {
     for (const t of [T.DEMANDE_DEVIS, T.PREPARATION_SOIREE, T.PREPARATION_PHOTO, T.SATISFACTION])
       await db.questionnaire.create({ data: { title: t.title, description: t.description, fields: JSON.stringify(t.fields) } });

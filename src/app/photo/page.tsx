@@ -5,7 +5,7 @@ import { Space_Grotesk } from "next/font/google";
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
 import { baseUrl } from "@/lib/merge";
-import { catLabel, getVitrine, parseSteps } from "@/lib/vitrine";
+import { catLabel, getVitrine, parseSteps, publicUrl, thumb } from "@/lib/vitrine";
 import { Gallery } from "./Gallery";
 import { BookForm } from "./BookForm";
 import "./photo.css";
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const v = await getVitrine();
   const img = v.heroImage.startsWith("http") ? v.heroImage : `${baseUrl()}${v.heroImage}`;
-  return { title: { absolute: `${v.name} · ${v.tagline}` }, description: v.intro, openGraph: { title: v.name, description: v.intro, images: [img], type: "website", locale: "fr_FR" }, robots: { index: true, follow: true } };
+  return { title: { absolute: `${v.name} · ${v.tagline}` }, description: v.intro, alternates: v.domain ? { canonical: `https://${v.domain}/` } : undefined, openGraph: { url: publicUrl(v, baseUrl()), title: v.name, description: v.intro, images: [img], type: "website", locale: "fr_FR" }, robots: { index: true, follow: true } };
 }
 
 const eur = (n: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: n % 1 ? 2 : 0 }).format(n);
@@ -49,7 +49,7 @@ export default async function PhotoPage({ searchParams }: { searchParams: Promis
 
       <header id="top" className="vt-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={v.heroImage} alt="" style={{ objectPosition: v.heroPosition }} fetchPriority="high" />
+        <img src={thumb(v.heroImage, 1920)} alt="" style={{ objectPosition: v.heroPosition }} fetchPriority="high" />
         <div className="vt-wrap">
           <div className="vt-kicker">{v.tagline}</div>
           <h1>{v.name}</h1>
@@ -106,14 +106,14 @@ export default async function PhotoPage({ searchParams }: { searchParams: Promis
             {v.showGift && (
               <div className="vt-banner">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={v.gallery.find((g) => g.cat === "animaux")?.url ?? v.heroImage} alt="" loading="lazy" />
+                <img src={thumb(v.gallery.find((g) => g.cat === "animaux")?.url ?? v.heroImage, 1080)} alt="" loading="lazy" />
                 <div><div className="vt-kicker">Bon cadeau</div><h2>Offrez un souvenir qui dure</h2><p>Un bon valable un an, une jolie carte à imprimer, et la personne gâtée choisit sa date.</p><Link href="/cadeau" className="vt-btn">Offrir une séance</Link></div>
               </div>
             )}
             {v.showEvents && (
               <div className="vt-banner">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={v.gallery.find((g) => g.cat === "evenement")?.url ?? v.heroImage} alt="" loading="lazy" />
+                <img src={thumb(v.gallery.find((g) => g.cat === "evenement")?.url ?? v.heroImage, 1080)} alt="" loading="lazy" />
                 <div><div className="vt-kicker">Mariages et événements</div><h2>DJ, son, lumière et photo</h2><p>Mariages, anniversaires, soirées d&apos;entreprise : demandez un devis.</p><Link href="/demande" className="vt-ghost">Demander un devis</Link></div>
               </div>
             )}
@@ -125,7 +125,7 @@ export default async function PhotoPage({ searchParams }: { searchParams: Promis
         <section id="apropos" className="vt-sec">
           <div className="vt-wrap vt-about">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {v.aboutImage && <img src={v.aboutImage} alt="" loading="lazy" />}
+            {v.aboutImage && <img src={thumb(v.aboutImage, 1080)} alt="" loading="lazy" />}
             <div><div className="vt-kicker">À propos</div><h2 className="vt-display" style={{ fontSize: "clamp(32px,4.6vw,52px)", margin: "10px 0 18px", lineHeight: 1 }}>Bonjour, moi c&apos;est {v.name.split(" ")[0]}</h2>{v.about.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}{v.zone && <p className="vt-meta">📍 {v.zone}</p>}</div>
           </div>
         </section>
