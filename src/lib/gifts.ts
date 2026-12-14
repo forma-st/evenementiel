@@ -116,7 +116,7 @@ export async function sendGiftCard(cardId: string) {
     ? `Bonjour ${g.recipientName},\n\n${g.buyerName} vous offre « ${g.title} » chez ${c.name} !${g.message ? `\n\n« ${g.message} »` : ""}\n\nVotre bon cadeau, et le choix de votre créneau, sont ici :\n${link}\n\nCode du bon : ${g.code}\nValable jusqu'au ${date(g.expiresAt)}.\n\nÀ très bientôt,\n${c.name}`
     : `Bonjour ${g.buyerName.split(" ")[0]},\n\nMerci pour votre achat ! Voici le bon cadeau « ${g.title} » pour ${g.recipientName}.\n\nÀ imprimer ou à transférer : ${link}\n(la carte est aussi téléchargeable en PDF depuis cette page)\n\nCode du bon : ${g.code}\nValable jusqu'au ${date(g.expiresAt)}.\nLe bénéficiaire choisit son créneau en ligne avec ce code, ou en nous appelant${c.phone ? ` au ${c.phone}` : ""}.\n\n${c.name}`;
   const r = await sendMail({ to, subject: toRecipient ? `🎁 ${g.buyerName} vous offre un cadeau` : `🎁 Votre bon cadeau ${g.code}`, text });
-  if (r.status !== "ERREUR") await db.giftCard.update({ where: { id: g.id }, data: { sentAt: new Date() } });
+  if (r.status === "ENVOYE") await db.giftCard.update({ where: { id: g.id }, data: { sentAt: new Date() } });
   return r;
 }
 

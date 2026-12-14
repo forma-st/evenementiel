@@ -1,8 +1,11 @@
 import { headers } from "next/headers";
 import { requireStaff } from "@/lib/auth";
+import { baseUrl } from "@/lib/merge";
 import { CopyLink } from "@/components/CopyLink";
 import { regenerateIcsToken } from "../../agenda/actions";
 import { isMailConfigured } from "@/lib/mail";
+import { ResultForm } from "@/components/ResultForm";
+import { sendTestMail } from "./actions";
 import { isBlobConfigured } from "@/lib/storage";
 import { isStripeConfigured } from "@/lib/stripe";
 import { Badge, Card } from "@/components/ui";
@@ -17,6 +20,7 @@ export default async function Integrations() {
   const user = await requireStaff();
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const links = baseUrl();
   const base = `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
   const icsUrl = user.icsToken ? `${base}/api/ics/${user.icsToken}.ics` : null;
   return (
@@ -58,6 +62,10 @@ export default async function Integrations() {
           <li>Les liens envoyés aux clients utilisent alors la nouvelle adresse. Pour la forcer, ajoutez <code>APP_URL</code> = <code>https://espace.votredomaine.fr</code> dans Vercel et redéployez.</li>
         </ol>
       </Card>
+      <Card title="Adresse des liens envoyés" actions={<Status on={links === base} labelOn="Cohérente" labelOff="À vérifier" />}>
+        <p className="text-sm text-slate-600">Les liens des e-mails (bons cadeaux, devis, signatures, paiements, espace client) commencent par <code>{links}</code>.</p>
+        {links !== base && <p className="mt-2 text-sm text-amber-800">Vous consultez le CRM depuis <code>{base}</code>. Si <code>{links}</code> n&apos;ouvre pas le CRM (par exemple un nom de domaine ajouté dans Vercel mais pas encore relié chez l&apos;hébergeur), les liens envoyés ne mènent nulle part. Dans Vercel › Settings › Environment Variables, ajoutez <code>APP_URL</code> = <code>{base}</code>, puis redéployez.</p>}
+      </Card>
       <Card title="Paiement en ligne (Stripe)" actions={<Status on={isStripeConfigured()} labelOff="Non configuré" />}>
         <p className="text-sm text-slate-600">Vos clients règlent l&apos;acompte et le solde par carte, Apple Pay ou Google Pay depuis leur lien de paiement ou l&apos;espace client. Le règlement s&apos;enregistre tout seul, la facture passe en « payée » et vous êtes prévenu.</p>
         {!isStripeConfigured() && (
@@ -73,6 +81,8 @@ export default async function Integrations() {
       <Card title="Envoi des e-mails (Resend)" actions={<Status on={isMailConfigured()} labelOff="Mode simulation" />}>
         <p className="text-sm text-slate-600">Envoi des devis, liens de signature, galeries et e-mails automatiques. Sans configuration, les e-mails sont enregistrés dans l&apos;historique de la prestation sans être envoyés.</p>
         {!isMailConfigured() && <p className="mt-2 text-sm text-slate-500">Créez un compte gratuit sur resend.com, validez votre nom de domaine, puis ajoutez dans Vercel <code>RESEND_API_KEY</code> et <code>MAIL_FROM</code> (ex. « Mon Studio &lt;contact@monstudio.fr&gt; ») et redéployez.</p>}
+        {isMailConfigured() && <p className="mt-2 text-xs text-slate-500">Expéditeur : <code>{process.env.MAIL_FROM}</code>. Son nom de domaine doit être validé chez Resend (Domains), sinon seuls les envois vers votre propre adresse passent.</p>}
+        <ResultForm action={sendTestMail} submit="M'envoyer un e-mail d'essai" className="mt-3 space-y-2">{null}</ResultForm>
       </Card>
       <Card title="Stockage des photos (Vercel Blob)" actions={<Status on={isBlobConfigured()} labelOff="Disque local" />}>
         <p className="text-sm text-slate-600">Les photos et fichiers des galeries partent directement du navigateur vers le stockage, sans limite de taille.</p>

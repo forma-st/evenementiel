@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { addPhotos } from "./actions";
 
 /** Ajout de photos : réduites dans le navigateur (1 600 px, JPEG) avant l'envoi, pour aller vite même depuis un téléphone. */
-export function PhotoUpload({ cats }: { cats: [string, string][] }) {
+export function PhotoUpload({ cats, kind }: { cats: [string, string][]; kind: string }) {
   const [cat, setCat] = useState(cats[0]?.[0] ?? "famille");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -29,7 +29,7 @@ export function PhotoUpload({ cats }: { cats: [string, string][] }) {
     try {
       const f = new FormData();
       for (const file of files.slice(0, 20)) f.append("photos", await shrink(file));
-      const r = await addPhotos(cat, f);
+      const r = await addPhotos(kind, cat, f);
       setMsg(r?.ok ?? r?.error ?? "");
       if (input.current) input.current.value = "";
       router.refresh();

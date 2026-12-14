@@ -33,19 +33,27 @@ const common = [
   { key: "X-DNS-Prefetch-Control", value: "off" },
 ];
 
-// domaine du site photo (matthieulandon.fr) : sa page d'accueil affiche la page vitrine
-const SITE_HOST = { type: "host" as const, value: "(www\\.)?matthieulandon\\.fr" };
+// domaines des pages vitrine : leur page d'accueil affiche la page photo ou la page DJ.
+// PHOTO_DOMAIN (défaut matthieulandon.fr) et DJ_DOMAIN (facultatif) se règlent dans Vercel.
+const hostRule = (d: string) => ({ type: "host" as const, value: `(www\\.)?${d.replace(/^www\./, "").replace(/\./g, "\\.")}` });
+const SITE_HOST = hostRule(process.env.PHOTO_DOMAIN || "matthieulandon.fr");
+const DJ_HOST = process.env.DJ_DOMAIN ? hostRule(process.env.DJ_DOMAIN) : null;
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async rewrites() {
-    return { beforeFiles: [{ source: "/", has: [SITE_HOST], destination: "/photo" }], afterFiles: [], fallback: [] };
+    return {
+      beforeFiles: [{ source: "/", has: [SITE_HOST], destination: "/photo" }, ...(DJ_HOST ? [{ source: "/", has: [DJ_HOST], destination: "/dj" }] : [])],
+      afterFiles: [],
+      fallback: [],
+    };
   },
   async redirects() {
     // anciennes pages du site Hostinger, pour garder les liens et le référencement
     return [
       { source: "/:page(nature|portraits|evenements|mariage|immobilier|contact|a-propos)", has: [SITE_HOST], destination: "/#galerie", permanent: true },
       { source: "/photo", has: [SITE_HOST], destination: "/", permanent: true },
+      ...(DJ_HOST ? [{ source: "/dj", has: [DJ_HOST], destination: "/", permanent: true }] : []),
     ];
   },
   async headers() {

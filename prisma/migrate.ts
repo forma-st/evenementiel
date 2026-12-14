@@ -87,6 +87,14 @@ async function main() {
     v.gallery.push(...add.filter((x) => !have.has(x.url)));
     await db.setting.update({ where: { key: "vitrine" }, data: { value: JSON.stringify(v) } });
   });
+  // page vitrine : style noir par défaut, y compris pour une page déjà enregistrée
+  await once("vitrine.theme.noir", async () => {
+    const row = await db.setting.findUnique({ where: { key: "vitrine" } });
+    if (!row) return;
+    const v = JSON.parse(row.value) as { theme?: string };
+    v.theme = "noir";
+    await db.setting.update({ where: { key: "vitrine" }, data: { value: JSON.stringify(v) } });
+  });
   await once("seed.questionnaires.v1", async () => {
     for (const t of [T.DEMANDE_DEVIS, T.PREPARATION_SOIREE, T.PREPARATION_PHOTO, T.SATISFACTION])
       await db.questionnaire.create({ data: { title: t.title, description: t.description, fields: JSON.stringify(t.fields) } });

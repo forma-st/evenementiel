@@ -7,6 +7,7 @@ import { baseUrl } from "@/lib/merge";
 import { BOOKING_STATUSES, GIFT_STATUSES, isExpired, remaining } from "@/lib/gifts";
 import { Back, Badge, Card, PageHeader } from "@/components/ui";
 import { ResultForm } from "@/components/ResultForm";
+import { mailProblem } from "@/lib/mail";
 import { CopyLink } from "@/components/CopyLink";
 import { cancelBooking, cancelGift, confirmGiftBooking, extendGift, markBookingDone, markGiftPaid, resendGift } from "../actions";
 
@@ -20,6 +21,8 @@ export default async function GiftCardPage({ params }: { params: Promise<{ id: s
   if (!g) notFound();
   const st = g.status === "ACTIF" && isExpired(g) ? { label: "Expiré", color: "bg-rose-100 text-rose-700" } : GIFT_STATUSES[g.status];
   const open = g.bookings.filter((b) => b.status === "DEMANDE" || b.status === "CONFIRME");
+  const mailTo = g.sendTo === "BENEFICIAIRE" && g.recipientEmail ? g.recipientEmail : g.buyerEmail;
+  const lastMail = await db.emailLog.findFirst({ where: { to: mailTo, createdAt: { gte: g.createdAt }, OR: [{ subject: { contains: g.code } }, { subject: { contains: g.buyerName } }] }, orderBy: { createdAt: "desc" } });
   const client = g.clientId ? await db.client.findUnique({ where: { id: g.clientId }, select: { id: true, name: true } }) : null;
   return (
     <div className="max-w-4xl space-y-5">
@@ -77,7 +80,13 @@ export default async function GiftCardPage({ params }: { params: Promise<{ id: s
 
       <Card title="Gestion du bon">
         <div className="flex flex-wrap items-start gap-6">
-          {g.status !== "EN_ATTENTE" && g.status !== "ANNULE" && <form action={resendGift.bind(null, g.id)}><button className="btn-secondary">✉️ Renvoyer le bon par e-mail</button><p className="mt-1 text-xs text-slate-500">{g.sentAt ? `Envoyé le ${dateTime(g.sentAt)}` : "Pas encore envoyé"} à {g.sendTo === "BENEFICIAIRE" && g.recipientEmail ? g.recipientEmail : g.buyerEmail}</p></form>}
+          {g.status !== "EN_ATTENTE" && g.status !== "ANNULE" && (
+            <div className="max-w-md">
+              <ResultForm action={resendGift.bind(null, g.id)} submit={g.sentAt ? "✉️ Renvoyer le bon par e-mail" : "✉️ Envoyer le bon par e-mail"} className="space-y-2">{null}</ResultForm>
+              <p className="mt-1 text-xs text-slate-500">{g.sentAt ? `Envoyé le ${dateTime(g.sentAt)}` : "Pas encore envoyé"} à {mailTo}</p>
+              {lastMail && !g.sentAt && mailProblem(lastMail) && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800 ring-1 ring-amber-200">Dernier essai ({dateTime(lastMail.createdAt)}) : {mailProblem(lastMail)}</p>}
+            </div>
+          )}
           <ResultForm action={extendGift.bind(null, g.id)} submit="Prolonger" className="flex flex-wrap items-end gap-2"><label><span className="label">Valable jusqu&apos;au</span><input name="until" type="date" defaultValue={day(g.expiresAt)} className="input" /></label></ResultForm>
           {g.status !== "ANNULE" && g.status !== "UTILISE" && <details><summary className="cursor-pointer text-sm text-rose-600">Annuler le bon</summary><form action={cancelGift.bind(null, g.id)} className="mt-2"><button className="rounded-lg bg-rose-600 px-3 py-1.5 text-sm text-white">Confirmer l&apos;annulation</button><p className="mt-1 text-xs text-slate-500">Remboursement éventuel à faire à part.</p></form></details>}
         </div>

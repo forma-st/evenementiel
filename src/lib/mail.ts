@@ -51,3 +51,16 @@ export async function sendMail(m: { to: string; subject: string; text: string; d
   const log = await db.emailLog.create({ data: { to: to || "—", subject: m.subject, body: m.text + (m.attachments?.length ? `\n\n[Pièce(s) jointe(s) : ${m.attachments.map((a) => a.filename).join(", ")}]` : ""), status, error, dossierId: m.dossierId ?? null, clientId: m.clientId ?? null } });
   return log;
 }
+
+/** Explication en clair d'un envoi qui n'est pas parti (résultat de sendMail). */
+export function mailProblem(log: { status: string; error: string | null }): string | null {
+  if (log.status === "ENVOYE") return null;
+  if (log.status === "SIMULE") return "L'envoi d'e-mails n'est pas activé : il manque RESEND_API_KEY et/ou MAIL_FROM dans Vercel (Settings › Environment Variables), puis un redéploiement. Voir Paramètres › Intégrations.";
+  const e = log.error ?? "";
+  if (/testing emails|verify a domain|not verified|domain is not verified/i.test(e)) return "Resend refuse l'envoi : le nom de domaine de MAIL_FROM n'est pas encore validé chez Resend (Domains › ajoutez-le et créez les enregistrements DNS indiqués). Sans domaine validé, Resend n'envoie qu'à votre propre adresse.";
+  if (/^401|api key is invalid|invalid api key|missing api key/i.test(e)) return "Resend refuse la clé : RESEND_API_KEY est invalide ou a été supprimée. Créez une nouvelle clé chez Resend, mettez-la dans Vercel et redéployez.";
+  if (/^422|from.*(invalid|format)|invalid `from`/i.test(e)) return "MAIL_FROM est mal écrit. Format attendu : Studio Nuit Blanche <contact@votre-domaine.fr> (adresse du domaine validé chez Resend).";
+  if (/^429/.test(e)) return "Trop d'envois d'un coup chez Resend : réessayez dans une minute.";
+  if (!e || /adresse e-mail/.test(e)) return e || "Envoi impossible.";
+  return `Envoi refusé : ${e.slice(0, 220)}`;
+}

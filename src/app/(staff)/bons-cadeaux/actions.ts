@@ -1,4 +1,5 @@
 "use server";
+import { mailProblem } from "@/lib/mail";
 import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -72,13 +73,17 @@ export async function markGiftPaid(id: string, _: Res, f: FormData): Promise<Res
   await requireStaff();
   const ok = await activateGiftCard(id, s(f, "method") ?? "Virement");
   revalidatePath(`/bons-cadeaux/${id}`);
-  return ok ? { ok: "Règlement enregistré : le bon est valable et vient d'être envoyé." } : { error: "Ce bon est déjà réglé." };
+  if (!ok) return { error: "Ce bon est déjà réglé." };
+  const g = await db.giftCard.findUnique({ where: { id }, select: { sentAt: true } });
+  return g?.sentAt ? { ok: "Règlement enregistré : le bon est valable et vient d'être envoyé." } : { error: "Règlement enregistré et bon activé, mais l'e-mail n'est pas parti : voir « Envoi par e-mail » plus bas." };
 }
 
-export async function resendGift(id: string) {
+export async function resendGift(id: string, _: Res, __: FormData): Promise<Res> {
   await requireStaff();
-  await sendGiftCard(id);
+  const r = await sendGiftCard(id);
   revalidatePath(`/bons-cadeaux/${id}`);
+  const why = mailProblem(r);
+  return why ? { error: why } : { ok: `Bon envoyé à ${r.to}.` };
 }
 
 export async function extendGift(id: string, _: Res, f: FormData): Promise<Res> {

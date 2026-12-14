@@ -233,3 +233,27 @@
 .vt-contact > *, .vt-form > * { min-width: 0; }
 .vt-form input, .vt-form select, .vt-form textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
 .vt-light .vt-price, .vt-light .vt-step i { font-variant-numeric: lining-nums tabular-nums; }
+
+/* Page DJ : formules en lignes de tarifs, cases à cocher du formulaire */
+.vt-pack .top { align-items: baseline; }
+.vt-pack .top .vt-meta { margin-left: auto; }
+.vt-rows { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 0; flex: 1; }
+.vt-rows li { border-top: 1px solid var(--vt-line); padding: 10px 0; display: grid; gap: 4px; }
+.vt-rows li::before { content: none !important; }
+.vt-rows a, .vt-rows li > div { display: flex; justify-content: space-between; gap: 12px; text-decoration: none; font-size: 15px; color: var(--vt-ink); }
+.vt-rows a:hover span { text-decoration: underline; text-underline-offset: 4px; }
+.vt-rows b { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vt-rows small { color: var(--vt-mute); font-size: 13px; line-height: 1.5; }
+.vt-light .vt-rows b { font-family: var(--font-serif), Georgia, serif; font-size: 19px; font-weight: 500; }
+.vt-checks { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.vt-checks legend { font-size: 13px; color: var(--vt-mute); margin-bottom: 8px; padding: 0; }
+.vt-light .vt-checks legend { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; }
+.vt-form .vt-checks label { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--vt-ink); letter-spacing: 0; text-transform: none; min-height: 40px; }
+.vt-form .vt-checks input { width: 20px; height: 20px; min-height: 0; padding: 0; accent-color: var(--vt-accent); }
+.vt-rows { align-content: start; }
+.vt-light .vt-rows b, .vt-light .vt-price { font-variant-numeric: lining-nums tabular-nums; }
+.vt-nav .vt-btn { white-space: nowrap; }
+@media (max-width: 560px) {
+  .vt-brand { font-size: 16px !important; letter-spacing: .04em !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .vt-nav .vt-btn { padding: 0 12px; font-size: 10.5px; letter-spacing: .14em; }
+}
