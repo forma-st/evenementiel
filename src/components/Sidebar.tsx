@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
+import { CommandPalette, openPalette } from "@/components/CommandPalette";
 
 export type Badges = { lateTasks: number; unreadMessages: number; unreadNotifs: number; teamRequests: number; gearRequests: number; giftRequests: number };
 
@@ -78,6 +79,15 @@ export function Sidebar({ user, mail, badges: initial, show }: {
   const [tip, setTip] = useState<{ label: string; top: number } | null>(null);
   useEffect(() => { try { setWide(localStorage.getItem("nav") === "full"); } catch {} }, []);
   const toggle = () => { setTip(null); return setWide((w) => { try { localStorage.setItem("nav", w ? "rail" : "full"); } catch {} return !w; }); };
+  const create = [
+    { label: "Nouvelle prestation", href: "/prestations/nouveau", emoji: "🎉" },
+    { label: "Nouveau client", href: "/clients/nouveau", emoji: "👥" },
+    { label: "Nouveau rendez-vous", href: "/agenda/nouveau", emoji: "📅" },
+    ...(show.quotes ? [{ label: "Nouveau devis", href: "/devis/nouveau", emoji: "📝" }, { label: "Nouvelle facture", href: "/factures/nouvelle", emoji: "🧾" }] : []),
+    { label: "Nouvelle galerie", href: "/galeries/nouvelle", emoji: "📸" },
+    ...(show.signatures ? [{ label: "Nouveau document à signer", href: "/signatures/nouveau", emoji: "✍️" }] : []),
+  ];
+  const navList = [...items.map((i) => ({ label: i.label, href: i.href, emoji: EMOJI[i.href] ?? "•" })), { label: "Mon compte", href: "/parametres/compte", emoji: "👤" }];
   const initials = user.name.split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
   const hint = (label: string) => ({
     onMouseEnter: (e: React.MouseEvent<HTMLElement>) => { if (!wide) { const r = e.currentTarget.getBoundingClientRect(); setTip({ label, top: r.top + r.height / 2 }); } },
@@ -89,6 +99,7 @@ export function Sidebar({ user, mail, badges: initial, show }: {
       {/* téléphone : barre du haut compacte + onglets en bas (pouce) + menu « Plus » */}
       <header className="nav-navy sticky top-0 z-30 flex items-center gap-2 px-4 pt-[max(.75rem,env(safe-area-inset-top))] pb-3 print:hidden md:hidden">
         <Link href="/" aria-label="Tableau de bord" className="mr-auto"><Logo className="h-8" /></Link>
+        <button type="button" onClick={openPalette} aria-label="Rechercher" className="flex h-11 w-11 items-center justify-center rounded-xl text-[rgba(255,255,255,.85)] hover:bg-[rgba(255,255,255,.12)]"><Icon name="search" className="h-5 w-5" /></button>
         <Link href="/notifications" aria-label={`Notifications${badges.unreadNotifs ? ` (${badges.unreadNotifs} non lues)` : ""}`} className="relative flex h-11 w-11 items-center justify-center rounded-xl text-[rgba(255,255,255,.85)] hover:bg-[rgba(255,255,255,.12)]">
           <Emo href="/notifications" big />
           {badges.unreadNotifs > 0 && <span className="absolute top-1 right-1 rounded-full bg-rose-500 px-1.5 text-[10px] leading-4 font-semibold text-white">{badges.unreadNotifs > 99 ? "99+" : badges.unreadNotifs}</span>}
@@ -143,7 +154,12 @@ export function Sidebar({ user, mail, badges: initial, show }: {
           {wide ? <Logo className="h-9" /> : <Link href="/" aria-label="Tableau de bord" className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-[#fff] p-1 shadow-lg">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/api/logo?mark=1" alt="Logo" className="h-full w-full object-contain" /></Link>}
           {wide && <button onClick={toggle} aria-label="Réduire le menu" className="rounded-lg p-1.5 text-[rgba(255,255,255,.70)] hover:bg-[rgba(255,255,255,.10)] hover:text-[#fff]"><Icon name="chevronLeft" className="h-4 w-4" /></button>}
         </div>
-        <nav className={`mt-5 flex flex-1 flex-col gap-1 overflow-y-auto ${wide ? "px-3" : "items-center px-2"} pb-6 [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,#000_calc(100%-28px),transparent)]`}>
+        <button type="button" onClick={openPalette} aria-label="Rechercher (Ctrl K)" aria-keyshortcuts="Control+K Meta+K" {...hint("Rechercher · Ctrl K")}
+          className={`mt-4 flex shrink-0 items-center gap-2 rounded-2xl bg-[rgba(255,255,255,.12)] text-sm text-[rgba(255,255,255,.85)] ring-1 ring-[rgba(255,255,255,.14)] transition hover:bg-[rgba(255,255,255,.2)] ${wide ? "mx-3 px-3 py-2" : "mx-auto h-10 w-10 justify-center"}`}>
+          <Icon name="search" className="h-4 w-4" />
+          {wide && <><span className="flex-1 text-left">Rechercher…</span><kbd className="rounded border border-[rgba(255,255,255,.25)] px-1 text-[10px]">Ctrl K</kbd></>}
+        </button>
+        <nav className={`mt-3 flex flex-1 flex-col gap-1 overflow-y-auto ${wide ? "px-3" : "items-center px-2"} pb-6 [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,#000_calc(100%-28px),transparent)]`}>
           {items.map((i) => {
             const n = i.badge ? badges[i.badge] : 0;
             const on = active(i.href);
@@ -170,6 +186,7 @@ export function Sidebar({ user, mail, badges: initial, show }: {
           </div>
         </div>
       </aside>
+      <CommandPalette nav={navList} actions={create} />
       {tip && <div role="tooltip" style={{ top: tip.top, left: 100 }} className="pointer-events-none fixed z-50 -translate-y-1/2 rounded-lg bg-[#0b1630] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-white shadow-lg">{tip.label}</div>}
     </>
   );

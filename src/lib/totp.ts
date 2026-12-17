@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, createHash } from "crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, createHash } from "crypto";
 
 /** Double authentification TOTP (RFC 6238), compatible Google Authenticator, Microsoft Authenticator, 1Password… */
 const ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -55,3 +55,27 @@ export function newRecoveryCodes() {
   return { codes, hashes: codes.map(hashCode) };
 }
 export const hashCode = (c: string) => createHash("sha256").update(c.replace(/[\s-]/g, "").toUpperCase()).digest("hex");
+
+/* ---------- Chiffrement du secret en base (AES-256-GCM) ---------- */
+const dataKey = () => createHash("sha256").update("totp:" + (process.env.DATA_KEY || process.env.SESSION_SECRET || "dev-secret")).digest();
+
+/** Secret chiffré pour la base : une fuite de la base ne suffit plus à contourner la 2FA. */
+export function sealSecret(secret: string) {
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", dataKey(), iv);
+  const ct = Buffer.concat([c.update(secret, "utf8"), c.final()]);
+  return `enc1:${iv.toString("base64url")}:${c.getAuthTag().toString("base64url")}:${ct.toString("base64url")}`;
+}
+/** Secret en clair (accepte aussi les anciens secrets non chiffrés). */
+export function openSecret(stored: string | null): string | null {
+  if (!stored) return null;
+  if (!stored.startsWith("enc1:")) return stored;
+  try {
+    const [, iv, tag, ct] = stored.split(":");
+    const d = createDecipheriv("aes-256-gcm", dataKey(), Buffer.from(iv, "base64url"));
+    d.setAuthTag(Buffer.from(tag, "base64url"));
+    return Buffer.concat([d.update(Buffer.from(ct, "base64url")), d.final()]).toString("utf8");
+  } catch {
+    return null;
+  }
+}

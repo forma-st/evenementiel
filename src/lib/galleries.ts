@@ -11,7 +11,15 @@ export const galleryToken = () => randomBytes(12).toString("base64url");
 /** Code d'accès lisible (sans 0/O ni 1/I). */
 export const accessCode = () => Array.from(randomBytes(6), (b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
 
-const sign = (v: string) => createHmac("sha256", process.env.SESSION_SECRET || "dev-secret").update(v).digest("base64url").slice(0, 32);
+function secret() {
+  const s = process.env.SESSION_SECRET;
+  if (!s || s.length < 32) {
+    if (process.env.NODE_ENV === "production") throw new Error("SESSION_SECRET manquant ou trop court (32 caractères minimum).");
+    return "dev-secret";
+  }
+  return s;
+}
+const sign = (v: string) => createHmac("sha256", secret()).update(v).digest("base64url").slice(0, 32);
 const cookieName = (id: string) => `gal_${id}`;
 
 /** Le visiteur a-t-il saisi le bon code pour cette galerie ? */

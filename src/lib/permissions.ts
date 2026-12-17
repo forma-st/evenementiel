@@ -108,6 +108,14 @@ export async function assertDossierVisible(user: Pick<User, "id" | "role">, doss
   if (!ok) notFound();
 }
 
+/** Galerie : visible si son client / sa prestation le sont. */
+export async function assertGalleryVisible(user: Pick<User, "id" | "role">, galleryId: string) {
+  const g = await db.gallery.findUnique({ where: { id: galleryId }, select: { clientId: true, dossierId: true } });
+  if (!g) notFound();
+  if (g.clientId) await assertClientVisible(user, g.clientId);
+  if (g.dossierId) await assertDossierVisible(user, g.dossierId);
+}
+
 export class ForbiddenError extends Error {
   constructor(what: string) {
     super(`Vous n'avez pas le droit de ${what}. Demandez à un administrateur.`);

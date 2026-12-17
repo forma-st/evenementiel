@@ -57,7 +57,8 @@ export async function submitRental(a: RentalAnswers, contact: { name: string; em
   if (contact.website) return { ok: true };
   const { ip } = await requestInfo();
   const lim = await rateLimit(`rent:${ip}`, 5, 60 * 60e3);
-  if (!lim.ok) return { error: "Vous avez déjà envoyé plusieurs demandes : nous revenons vers vous rapidement." };
+  const limAll = await rateLimit("rent:all", 100, 24 * 60 * 60e3);
+  if (!lim.ok || !limAll.ok) return { error: "Vous avez déjà envoyé plusieurs demandes : nous revenons vers vous rapidement." };
   const name = String(contact.name ?? "").trim().slice(0, 120), email = String(contact.email ?? "").trim().toLowerCase().slice(0, 200);
   if (!name || !/^\S+@\S+\.\S+$/.test(email)) return { error: "Indiquez votre nom et une adresse e-mail valide." };
   const r = await recommend(a);
@@ -83,7 +84,7 @@ export async function submitRental(a: RentalAnswers, contact: { name: string; em
   });
   await db.activity.create({ data: { dossierId: d.id, kind: "STATUS", body: "📥 Demande de location reçue depuis le formulaire en ligne (matériel proposé automatiquement)" } });
   await syncPrestationEvent(d.id);
-  await runAutomations(d.id, "DEMANDE", actor);
+  if ((await rateLimit(`lead-mail:${email}`, 2, 24 * 60 * 60e3)).ok) await runAutomations(d.id, "DEMANDE", actor);
   const managers = await db.user.findMany({ where: { role: { in: ["ADMIN", "MANAGER"] }, active: true }, select: { id: true } });
   await notify(managers.map((m) => m.id), { type: "SYSTEM", title: `📥 Demande de location : ${name}`, body: `${r.items.length} matériel(s) proposé(s)`, link: `/prestations/${d.id}` });
   return { ok: true };

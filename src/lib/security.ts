@@ -18,17 +18,15 @@ export async function requestInfo() {
 export async function rateLimit(key: string, max: number, windowMs: number) {
   const now = new Date();
   const k = createHash("sha256").update(key).digest("hex"); // pas d'IP ni d'e-mail en clair
-  const row = await db.rateLimit.upsert({
-    where: { key: k },
-    update: {},
-    create: { key: k, count: 0, resetAt: new Date(now.getTime() + windowMs) },
-  });
-  if (row.resetAt < now) {
-    await db.rateLimit.update({ where: { key: k }, data: { count: 1, resetAt: new Date(now.getTime() + windowMs) } });
-    return { ok: true, retryAfter: 0 };
-  }
-  if (row.count >= max) return { ok: false, retryAfter: Math.ceil((row.resetAt.getTime() - now.getTime()) / 60000) };
-  await db.rateLimit.update({ where: { key: k }, data: { count: { increment: 1 } } });
+  const reset = new Date(now.getTime() + windowMs);
+  // une seule requête atomique : pas de dépassement possible avec des envois simultanés
+  const [row] = await db.$queryRaw<{ count: number; resetAt: Date }[]>`
+    INSERT INTO "RateLimit" ("key", "count", "resetAt") VALUES (${k}, 1, ${reset})
+    ON CONFLICT ("key") DO UPDATE SET
+      "count" = CASE WHEN "RateLimit"."resetAt" < ${now} THEN 1 ELSE "RateLimit"."count" + 1 END,
+      "resetAt" = CASE WHEN "RateLimit"."resetAt" < ${now} THEN ${reset} ELSE "RateLimit"."resetAt" END
+    RETURNING "count", "resetAt"`;
+  if (row.count > max) return { ok: false, retryAfter: Math.max(1, Math.ceil((new Date(row.resetAt).getTime() - now.getTime()) / 60000)) };
   return { ok: true, retryAfter: 0 };
 }
 

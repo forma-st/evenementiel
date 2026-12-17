@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { clearPending2fa, createSession, pending2faUser, startPending2fa } from "@/lib/auth";
 import { rateLimit, requestInfo, resetRateLimit, tooMany } from "@/lib/security";
-import { hashCode, verifyTotp } from "@/lib/totp";
+import { hashCode, openSecret, verifyTotp } from "@/lib/totp";
 
 export type LoginState = { error?: string; step?: "2fa" } | null;
 
@@ -57,7 +57,8 @@ export async function verifySecondFactor(_: LoginState, form: FormData): Promise
     return { error: tooMany(lim.retryAfter) };
   }
   const code = String(form.get("code") || "").trim();
-  let ok = !!user.totpSecret && verifyTotp(user.totpSecret, code);
+  const sec = openSecret(user.totpSecret);
+  let ok = !!sec && verifyTotp(sec, code);
   if (!ok && code.length >= 10) {
     // code de secours (usage unique)
     const list: string[] = user.recoveryCodes ? JSON.parse(user.recoveryCodes) : [];

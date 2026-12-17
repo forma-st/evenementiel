@@ -4,6 +4,7 @@ import { isGearOnly } from "./presta";
 import type { CalItem } from "@/components/MiniCalendar";
 
 const ACTIVE = ["DEMANDE", "DEVIS_ENVOYE", "OPTION", "CONFIRME"];
+const GEAR_TYPES = ["LOCATION", "PRET"];
 
 /** Fins de période (heure de Paris) : semaine, mois, trimestre, année en cours. */
 function periodEnds(now = new Date()) {
@@ -22,11 +23,19 @@ export async function highlightData(memberId: string | null) {
     const l = ds.filter((x) => isGearOnly(x.eventType) === gear);
     return { week: l.filter((x) => x.eventStart! < ends.week).length, month: l.filter((x) => x.eventStart! < ends.month).length, quarter: l.filter((x) => x.eventStart! < ends.quarter).length, year: l.length };
   };
-  const [dossiers, clients] = await Promise.all([
+  // prochaine date, même au-delà de la période choisie (évite une tuile « 0 » sans repère)
+  const nextOf = (gear: boolean) => db.dossier.findFirst({
+    where: { ...scope, status: { in: ACTIVE }, eventStart: { gte: now }, eventType: gear ? { in: GEAR_TYPES } : { notIn: GEAR_TYPES } },
+    select: { id: true, title: true, eventStart: true }, orderBy: { eventStart: "asc" },
+  });
+  const [dossiers, clients, nextEvent, nextRental] = await Promise.all([
     db.dossier.count({ where: { ...scope, status: { in: ACTIVE } } }),
     db.client.count(),
+    nextOf(false),
+    nextOf(true),
   ]);
-  return { events: count(false), rentals: count(true), totals: { dossiers, clients } };
+  const nx = (d: { id: string; title: string; eventStart: Date | null } | null) => d && d.eventStart ? { title: d.title, when: d.eventStart.toISOString(), href: `/prestations/${d.id}` } : null;
+  return { events: count(false), rentals: count(true), totals: { dossiers, clients }, next: { events: nx(nextEvent), rentals: nx(nextRental) } };
 }
 
 /** Éléments du calendrier, du mois dernier à dans 6 mois. */

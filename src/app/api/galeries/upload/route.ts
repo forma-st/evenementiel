@@ -3,6 +3,7 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { NO_BLOB_MESSAGE, blobToken } from "@/lib/storage";
+import { assertGalleryVisible } from "@/lib/permissions";
 
 /** Jeton d'envoi direct navigateur -> Vercel Blob (réservé à l'équipe). */
 export async function POST(req: Request) {
@@ -19,7 +20,14 @@ export async function POST(req: Request) {
         if (!user || user.role === "CLIENT") throw new Error("Non autorisé");
         const galleryId = String(clientPayload ?? "");
         if (!galleryId || !(await db.gallery.count({ where: { id: galleryId } })) || !pathname.startsWith(`galeries/${galleryId}/`)) throw new Error("Galerie inconnue");
-        return { addRandomSuffix: true, maximumSizeInBytes: 5 * 1024 ** 3, tokenPayload: galleryId };
+        await assertGalleryVisible(user, galleryId);
+        // photos, vidéos et archives seulement (pas de HTML/SVG servi depuis le stockage public)
+        return {
+          addRandomSuffix: true,
+          maximumSizeInBytes: 5 * 1024 ** 3,
+          allowedContentTypes: ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "image/avif", "image/gif", "image/tiff", "video/*", "application/zip", "application/x-zip-compressed", "application/pdf"],
+          tokenPayload: galleryId,
+        };
       },
     });
     return NextResponse.json(res);

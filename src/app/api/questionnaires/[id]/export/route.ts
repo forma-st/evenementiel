@@ -1,16 +1,19 @@
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
 import { formatAnswer, parseFields } from "@/lib/questionnaire";
+import { clientWhere, permsFor } from "@/lib/permissions";
 
 const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const u = await currentUser();
   if (!u || u.role === "CLIENT") return new Response("Non autorisé", { status: 401 });
+  const p = await permsFor(u);
+  if (!p.canManageQuestionnaires) return new Response("Accès refusé", { status: 403 });
   const { id } = await params;
   const q = await db.questionnaire.findUnique({
     where: { id },
-    include: { assignments: { where: { status: "COMPLETE" }, include: { client: true, dossier: true } } },
+    include: { assignments: { where: { status: "COMPLETE", client: clientWhere(u, p) }, include: { client: true, dossier: true } } },
   });
   if (!q) return new Response("Introuvable", { status: 404 });
   const fields = parseFields(q.fields).filter((f) => f.type !== "section");

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { createSession, requireAdmin, requireStaff, revokeSessions } from "@/lib/auth";
 import { passwordProblem } from "@/lib/passwords";
-import { newRecoveryCodes, newTotpSecret, otpauthUrl, verifyTotp } from "@/lib/totp";
+import { newRecoveryCodes, newTotpSecret, openSecret, otpauthUrl, sealSecret, verifyTotp } from "@/lib/totp";
 import { getCompany } from "@/lib/company";
 import { rateLimit, tooMany } from "@/lib/security";
 import { DEFAULT_PERMS, PERM_DEFS, requirePerm, type Perms } from "@/lib/permissions";
@@ -172,7 +172,7 @@ export async function startTwoFactor(): Promise<{ qr: string; secret: string } |
   const u = await requireStaff();
   if (u.totpEnabled) return { error: "La vérification en deux étapes est déjà activée." };
   const secret = newTotpSecret();
-  await db.user.update({ where: { id: u.id }, data: { totpSecret: secret } });
+  await db.user.update({ where: { id: u.id }, data: { totpSecret: sealSecret(secret) } });
   const QR = await import("qrcode");
   const qr = await QR.toDataURL(otpauthUrl(secret, u.email, (await getCompany()).name), { margin: 1, width: 220 });
   return { qr, secret };
@@ -183,7 +183,8 @@ export async function confirmTwoFactor(code: string): Promise<{ codes: string[] 
   const u = await requireStaff();
   const lim = await rateLimit(`2fa-setup:${u.id}`, 10, 15 * 60e3);
   if (!lim.ok) return { error: tooMany(lim.retryAfter) };
-  if (!u.totpSecret || !verifyTotp(u.totpSecret, code)) return { error: "Code incorrect : vérifiez l'heure de votre téléphone et réessayez." };
+  const sec = openSecret(u.totpSecret);
+  if (!sec || !verifyTotp(sec, code)) return { error: "Code incorrect : vérifiez l'heure de votre téléphone et réessayez." };
   const { codes, hashes } = newRecoveryCodes();
   await db.user.update({ where: { id: u.id }, data: { totpEnabled: true, recoveryCodes: JSON.stringify(hashes) } });
   await revokeSessions(u.id);

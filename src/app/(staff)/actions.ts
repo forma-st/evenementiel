@@ -16,11 +16,14 @@ import { canSeeFinance, pickDossierEntity } from "@/lib/entities";
 import { nextReference } from "@/lib/reference";
 import { INTERNAL_CLIENT, eventKind, isGearOnly } from "@/lib/presta";
 import type { Field } from "@/lib/questionnaire";
-import { assertClientVisible, assertDossierVisible, requirePerm } from "@/lib/permissions";
+import { assertClientVisible, assertDossierVisible, permsFor, requirePerm } from "@/lib/permissions";
 import { notify } from "@/lib/notify";
 import { runAutomations } from "@/lib/automations";
 import { DOSSIER_STATUSES, dateTime, eur, fromParis, statusOf } from "@/lib/format";
 const DOSSIER_STATUS_IDS: string[] = DOSSIER_STATUSES.map((x) => x.id);
+
+/** Chemin de retour interne uniquement (pas de redirection vers un autre site). */
+const safeBack = (v: string | null | undefined, dflt: string) => (v && v.startsWith("/") && !v.startsWith("//") && !v.startsWith("/\\") ? v : dflt);
 
 const s = (f: FormData, k: string) => {
   const v = f.get(k);
@@ -54,8 +57,9 @@ const tagIds = (f: FormData) => f.getAll("tagIds").map(String).filter(Boolean);
 
 export async function createClient(f: FormData) {
   const user = await requireStaff();
+  const p = await permsFor(user);
   const c = await db.client.create({
-    data: { ...clientData(f), ownerId: s(f, "ownerId") || user.id, tagList: { connect: tagIds(f).map((id) => ({ id })) } },
+    data: { ...clientData(f), ownerId: (p.canAssignOthers && s(f, "ownerId")) || user.id, tagList: { connect: tagIds(f).map((id) => ({ id })) } },
   });
   redirect(`/clients/${c.id}`);
 }
@@ -63,9 +67,11 @@ export async function createClient(f: FormData) {
 export async function updateClient(id: string, f: FormData) {
   const user = await requireStaff();
   await assertClientVisible(user, id);
+  const p = await permsFor(user);
+  const prev = p.canAssignOthers ? null : await db.client.findUnique({ where: { id }, select: { ownerId: true } });
   await db.client.update({
     where: { id },
-    data: { ...clientData(f), ownerId: s(f, "ownerId"), tagList: { set: tagIds(f).map((id) => ({ id })) } },
+    data: { ...clientData(f), ownerId: p.canAssignOthers ? s(f, "ownerId") : (prev?.ownerId ?? user.id), tagList: { set: tagIds(f).map((id) => ({ id })) } },
   });
   revalidatePath(`/clients/${id}`);
   redirect(`/clients/${id}`);
@@ -77,11 +83,12 @@ export async function deleteClient(id: string, back = "/clients") {
   await assertClientVisible(user, id);
   await db.client.delete({ where: { id } });
   revalidatePath("/clients");
-  redirect(back);
+  redirect(safeBack(back, "/clients"));
 }
 
 export async function addContact(clientId: string, f: FormData) {
-  await requireStaff();
+  const user = await requireStaff();
+  await assertClientVisible(user, clientId);
   await db.contact.create({
     data: {
       clientId,
@@ -96,14 +103,16 @@ export async function addContact(clientId: string, f: FormData) {
 }
 
 export async function deleteContact(id: string, clientId: string) {
-  await requireStaff();
-  await db.contact.delete({ where: { id } });
+  const user = await requireStaff();
+  await assertClientVisible(user, clientId);
+  await db.contact.deleteMany({ where: { id, clientId } });
   revalidatePath(`/clients/${clientId}`);
 }
 
 /** Crée (ou réinitialise) l'accès portail d'un client. Renvoie le mot de passe temporaire. */
 export async function createPortalAccess(clientId: string, _prev: unknown, f: FormData) {
-  await requireStaff();
+  const user = await requireStaff();
+  await assertClientVisible(user, clientId);
   const email = (s(f, "email") || "").toLowerCase();
   const name = s(f, "name") || email;
   if (!email) return { error: "E-mail requis" };
@@ -275,7 +284,8 @@ export async function setDossierStatus(id: string, status: string) {
 
 export async function addNote(dossierId: string, f: FormData) {
   const user = await requireStaff();
-  const body = s(f, "body");
+  await assertDossierVisible(user, dossierId);
+  const body = s(f, "body")?.slice(0, 20000);
   if (!body) return;
   await db.activity.create({ data: { dossierId, userId: user.id, kind: "NOTE", body } });
   revalidatePath(`/prestations/${dossierId}`);
@@ -290,7 +300,7 @@ export async function deleteDossier(id: string, back = "/prestations") {
   revalidatePath("/prestations");
   revalidatePath(`/clients/${d.clientId}`);
   revalidatePath("/");
-  redirect(back);
+  redirect(safeBack(back, "/prestations"));
 }
 
 // ---------------- Paiements ----------------
@@ -438,7 +448,13 @@ export async function sendQuestionnaire(f: FormData) {
   const questionnaireId = s(f, "questionnaireId")!;
   const clientId = s(f, "clientId")!;
   const dossierId = s(f, "dossierId");
-  const back = s(f, "back") || `/questionnaires/${questionnaireId}/reponses`;
+  const back = safeBack(s(f, "back"), `/questionnaires/${questionnaireId}/reponses`);
+  await assertClientVisible(user, clientId);
+  if (dossierId) {
+    await assertDossierVisible(user, dossierId);
+    const d = await db.dossier.findUnique({ where: { id: dossierId }, select: { clientId: true } });
+    if (d?.clientId !== clientId) throw new Error("Prestation et client ne correspondent pas.");
+  }
   await db.questionnaireAssignment.create({
     data: { token: randomBytes(18).toString("base64url"), questionnaireId, clientId, dossierId },
   });

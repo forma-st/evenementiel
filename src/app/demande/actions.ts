@@ -54,7 +54,8 @@ export async function submitLead(_: LeadState, f: FormData): Promise<LeadState> 
   });
   await db.activity.create({ data: { dossierId: d.id, kind: "STATUS", body: "📥 Demande reçue depuis le formulaire en ligne" } });
   await syncPrestationEvent(d.id);
-  await runAutomations(d.id, "DEMANDE", actor);
+  // accusé de réception : au plus 2 par adresse et par jour (évite d'utiliser le formulaire pour inonder une boîte)
+  if ((await rateLimit(`lead-mail:${email}`, 2, 24 * 60 * 60e3)).ok) await runAutomations(d.id, "DEMANDE", actor);
   const managers = await db.user.findMany({ where: { role: { in: ["ADMIN", "MANAGER"] }, active: true }, select: { id: true } });
   await notify(managers.map((m) => m.id), { type: "SYSTEM", title: `📥 Nouvelle demande : ${d.title}`, body: day ? `Pour le ${day}` : null, link: `/prestations/${d.id}` });
   return { ok: true };

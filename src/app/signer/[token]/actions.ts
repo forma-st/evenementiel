@@ -1,6 +1,5 @@
 "use server";
 import { rateLimit, requestInfo, tooMany } from "@/lib/security";
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { notify } from "@/lib/notify";
@@ -9,11 +8,8 @@ import { finalizeIfComplete } from "@/lib/signatureFlow";
 export type SignState = { error?: string; done?: "SIGNE" | "REFUSE" } | null;
 
 async function context() {
-  const h = await headers();
-  return {
-    ip: (h.get("x-forwarded-for") ?? h.get("x-real-ip") ?? "").split(",")[0].trim() || null,
-    userAgent: h.get("user-agent")?.slice(0, 400) ?? null,
-  };
+  const { ip, userAgent } = await requestInfo();
+  return { ip: ip === "inconnue" ? null : ip, userAgent: userAgent || null };
 }
 
 async function openSigner(token: string) {
