@@ -35,12 +35,18 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     },
   });
   if (!client) notFound();
+  const now = new Date();
+  const nextDossier = client.dossiers.filter((d) => d.eventStart && d.eventStart >= now && !["PERDU", "CLOTURE"].includes(d.status)).sort((a, b) => a.eventStart!.getTime() - b.eventStart!.getTime())[0];
+  const signed = client.quotes.filter((q) => q.status === "ACCEPTE");
+  const signedHT = signed.reduce((a, q) => a + q.totalHT, 0);
+  const portal = client.users.length > 0;
   const [invoiceCount, galleryCount] = await Promise.all([db.invoice.count({ where: { clientId: id } }), db.gallery.count({ where: { clientId: id } })]);
   const staff = await db.user.findMany({ where: { role: { not: "CLIENT" }, active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } });
 
   return (
     <div className="space-y-6">
       <Back href="/clients">Clients</Back>
+      <div className="hero-band">
       <PageHeader
         title={client.name}
         subtitle={
@@ -65,6 +71,36 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
           </>
         }
       />
+      </div>
+
+      <div className="float-row grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+        <div className="card min-w-0 p-4">
+          <div className="text-xs text-slate-500">Contact</div>
+          {client.phone ? <a href={`tel:${client.phone}`} className="block truncate font-medium hover:underline">{client.phone}</a> : <div className="font-medium text-slate-400">Pas de téléphone</div>}
+          {client.email ? <a href={`mailto:${client.email}`} className="block truncate text-sm text-link-600 hover:underline">{client.email}</a> : <div className="text-sm text-slate-400">Pas d&apos;e-mail</div>}
+        </div>
+        <div className="card min-w-0 p-4">
+          <div className="text-xs text-slate-500">Prochaine prestation</div>
+          {nextDossier ? (
+            <Link href={`/prestations/${nextDossier.id}`} className="block hover:underline">
+              <div className="font-medium capitalize">{date(nextDossier.eventStart)}</div>
+              <div className="truncate text-sm text-slate-600">{nextDossier.title}</div>
+            </Link>
+          ) : <><div className="font-medium">Aucune à venir</div><Link href={`/prestations/nouveau?clientId=${id}`} className="text-sm text-link-600 hover:underline">Créer une prestation</Link></>}
+        </div>
+        <div className="card min-w-0 p-4">
+          <div className="text-xs text-slate-500">Devis signés</div>
+          {perms.canViewQuotes ? <>
+            <div className="text-lg font-semibold tabular-nums">{eur(signedHT)} <span className="text-sm font-normal text-slate-500">HT</span></div>
+            <div className="text-sm text-slate-600">{signed.length} signé(s) sur {client.quotes.length} devis</div>
+          </> : <div className="text-sm text-slate-500">Réservé aux personnes qui voient les devis</div>}
+        </div>
+        <div className="card min-w-0 p-4">
+          <div className="text-xs text-slate-500">Espace client</div>
+          <div className="font-medium">{portal ? "Accès ouvert" : "Pas d'accès"}</div>
+          <div className="truncate text-sm text-slate-600">{portal ? client.users.map((u) => u.email).join(", ") : `${client.dossiers.length} prestation(s) au total`}</div>
+        </div>
+      </div>
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Tâches en cours</h2>

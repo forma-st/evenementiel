@@ -32,10 +32,12 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
   const st = quoteStatus(q.status);
   const link = q.token ? `${baseUrl()}/d/${q.token}` : null;
   const open = ["BROUILLON", "ENVOYE", "EXPIRE"].includes(q.status);
+  const daysLeft = Math.ceil((q.validUntil.getTime() - Date.now()) / 864e5);
   const mail = open ? await quoteEmail(id) : { to: "", subject: "", body: "", link: "", token: q.token ?? "" };
   return (
     <div className="max-w-4xl space-y-6">
       <Back href={q.dossier ? `/prestations/${q.dossier.id}` : "/devis"}>{q.dossier ? q.dossier.title : "Devis"}</Back>
+      <div className="hero-band">
       <PageHeader
         title={q.label}
         subtitle={<>{q.number ?? "Sans numéro"} · <Link href={`/clients/${q.clientId}`} className="text-link-600 hover:underline">{q.client.name}</Link>{q.dossier && <> · <Link href={`/prestations/${q.dossier.id}`} className="text-link-600 hover:underline">{q.dossier.reference}</Link></>}</>}
@@ -49,14 +51,31 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
           </>
         }
       />
+      </div>
+
+      <div className="float-row grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+        <div className="card min-w-0 p-4">
+          <div className="text-xs text-slate-500">Statut</div>
+          <div className="mt-1"><Badge className={st.color}>{st.label}</Badge></div>
+          <div className="mt-1 text-sm text-slate-600">{q.viewedAt ? <span className="text-emerald-700">👁 Consulté le {dateTime(q.viewedAt)}</span> : q.sentAt ? `Envoyé le ${dateTime(q.sentAt)}` : "Pas encore envoyé"}</div>
+        </div>
+        <div className="card min-w-0 p-4">
+          <div className="text-xs text-slate-500">{c.vatExempt ? "Total net" : "Total TTC"}</div>
+          <div className="text-lg font-semibold tabular-nums">{eur(total)}</div>
+          {!c.vatExempt && <div className="text-sm text-slate-600">{eur(t.totalHT)} HT</div>}
+        </div>
+        <div className="card min-w-0 p-4">
+          <div className="text-xs text-slate-500">Acompte</div>
+          {q.depositPercent > 0 ? <><div className="text-lg font-semibold tabular-nums">{eur(depositOf(total, q.depositPercent))}</div><div className="text-sm text-slate-600">{q.depositPercent} % à la signature</div></> : <div className="font-medium">Aucun acompte</div>}
+        </div>
+        <div className="card min-w-0 p-4">
+          <div className="text-xs text-slate-500">Validité</div>
+          <div className="font-medium">jusqu&apos;au {date(q.validUntil)}</div>
+          <div className={`text-sm ${daysLeft < 0 ? "text-rose-700" : daysLeft <= 7 && open ? "text-amber-700" : "text-slate-600"}`}>{daysLeft < 0 ? "Expiré" : daysLeft === 0 ? "Expire aujourd'hui" : `${daysLeft} jour(s) restant(s)`} · émis le {date(q.issuedAt)}</div>
+        </div>
+      </div>
 
       <Card>
-        <div className="mb-4 flex flex-wrap items-center gap-4 text-sm">
-          <Badge className={st.color}>{st.label}</Badge>
-          <span className="text-slate-500">Émis le {date(q.issuedAt)} · valable jusqu&apos;au {date(q.validUntil)}</span>
-          {q.sentAt && <span className="text-slate-500">· envoyé le {dateTime(q.sentAt)}</span>}
-          {q.viewedAt && <span className="text-emerald-700">· 👁 consulté par le client le {dateTime(q.viewedAt)}</span>}
-        </div>
         <div className="overflow-x-auto">
           <table className="table">
             <thead><tr><th>Désignation</th><th>Qté</th><th>PU HT</th>{!c.vatExempt && <th>TVA</th>}<th className="text-right">Total HT</th></tr></thead>
