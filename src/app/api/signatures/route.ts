@@ -4,6 +4,7 @@ import { currentUser } from "@/lib/auth";
 import { clientWhere, permsFor } from "@/lib/permissions";
 import { MAX_PDF_BYTES, assertPdf, sha256, signerToken } from "@/lib/signature";
 import { buildQuotePdf } from "@/lib/quotePdf";
+import { sendSignatureEmail } from "@/lib/signatureMail";
 
 const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
@@ -51,8 +52,10 @@ export async function POST(req: Request) {
       expiresAt: new Date(Date.now() + days * 864e5), kind: quoteId ? "DEVIS" : "DOCUMENT",
       signers: { create: signers.map((x) => ({ ...x, token: signerToken() })) },
     },
+    include: { signers: true },
   });
   if (dossierId) await db.activity.create({ data: { dossierId, userId: user.id, kind: "QUOTE", body: `✍ « ${title} » envoyé en signature à ${signers.map((x) => x.name).join(", ")}` } });
   if (quoteId) await db.quote.updateMany({ where: { id: quoteId, status: "BROUILLON" }, data: { status: "ENVOYE", sentAt: new Date() } });
+  if (f.get("sendEmail") === "on") for (const sg of r.signers) if (sg.email) await sendSignatureEmail(sg.id, user);
   return NextResponse.json({ id: r.id });
 }

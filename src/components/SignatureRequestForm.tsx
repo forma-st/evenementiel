@@ -143,6 +143,10 @@ export function SignatureRequestForm({ clients, dossiers, quotes, defaults }: {
           Passer la prestation à « Confirmée » une fois signé <span className="text-xs text-slate-500">(déclenche les automatisations)</span>
         </label>
       </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="sendEmail" defaultChecked className="h-4 w-4 accent-brand-600" />
+        Envoyer le lien de signature par e-mail aux signataires qui ont une adresse
+      </label>
 
       {error && <p className="rounded-lg bg-brand-50 px-4 py-2 text-sm text-brand-700">{error}</p>}
       <button className="btn-primary" disabled={pending}>{pending ? "Préparation…" : "Créer la demande de signature"}</button>
