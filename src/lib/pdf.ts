@@ -234,6 +234,8 @@ export async function quoteToPdf(q: QuotePdfInput, c: Company, logo: string | nu
     page.drawText(clean("Bon pour accord"), { x: width - 250, y, size: 9.5, font: f.bold, color: INK });
     page.drawText(clean("Date, signature et mention « lu et approuvé »"), { x: width - 250, y: y - 12, size: 8, font: f.font, color: MUTED });
     page.drawRectangle({ x: width - 250, y: y - 82, width: 200, height: 62, borderColor: LINE, borderWidth: 1 });
+    // position du cadre, relue à la signature électronique pour y apposer la signature
+    doc.setKeywords([`sigbox:${doc.getPageCount() - 1}:${width - 250}:${y - 82}:200:62`]);
   }
   drawFooter(page, f, c);
   if (style.cgv.trim()) await appendTextPages(doc, f, c, "Conditions générales de vente", style.cgv, accent);

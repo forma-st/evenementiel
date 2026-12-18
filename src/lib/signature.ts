@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "crypto";
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PDFDocument, StandardFonts, type PDFFont } from "pdf-lib";
 import { getCompany, getLogo } from "./company";
 import { dateTime, TZ } from "./format";
 import { ACCENT, INK, LINE, MUTED, clean, drawHeader, wrap } from "./pdf";
@@ -19,6 +19,27 @@ const RED = ACCENT;
 
 /* ---------- PDF signé + dossier de preuve ---------- */
 
+/** Devis : la signature est aussi apposée dans le cadre « Bon pour accord » (position notée dans les métadonnées du PDF). */
+async function stampAgreementBox(doc: PDFDocument, signers: SignerProof[], font: PDFFont, bold: PDFFont) {
+  const m = /sigbox:(\d+):([\d.]+):([\d.-]+):([\d.]+):([\d.]+)/.exec(doc.getKeywords() ?? "");
+  if (!m || !signers.length) return;
+  const [pi, bx, by, bw, bh] = m.slice(1).map(Number);
+  const page = doc.getPages()[pi];
+  if (!page) return;
+  const w = bw / signers.length;
+  for (const [i, s] of signers.entries()) {
+    const x = bx + i * w + 5;
+    const top = by + bh;
+    page.drawText(clean("Lu et approuvé, bon pour accord"), { x, y: top - 10, size: 6.5, font: bold, color: INK });
+    page.drawText(clean(`${s.name} - ${dateTime(s.signedAt)}`).slice(0, Math.floor(w / 3.2)), { x, y: top - 18, size: 5.5, font, color: MUTED });
+    if (s.signatureImage?.startsWith("data:image/png;base64,")) {
+      const img = await doc.embedPng(Buffer.from(s.signatureImage.split(",")[1], "base64"));
+      const scale = Math.min((w - 10) / img.width, (bh - 24) / img.height);
+      page.drawImage(img, { x, y: by + 2, width: img.width * scale, height: img.height * scale });
+    }
+  }
+}
+
 type SignerProof = {
   name: string; email: string | null; signedAt: Date; ip: string | null; userAgent: string | null; signatureImage: string | null; viewedAt: Date | null;
   sentAt?: Date | null; otpSentAt?: Date | null; otpVerifiedAt?: Date | null; otpUnavailableAt?: Date | null; docHash?: string | null;
@@ -37,6 +58,8 @@ export async function buildSignedPdf(r: { id: string; title: string; fileName: s
     const t = clean(`Signé électroniquement - réf. ${r.id} - page ${i + 1}/${total}`);
     p.drawText(t, { x: 20, y: 10, size: 6.5, font, color: MUTED });
   });
+
+  await stampAgreementBox(doc, signers, font, bold);
 
   // page des signatures
   const sp = doc.addPage([595.28, 841.89]);

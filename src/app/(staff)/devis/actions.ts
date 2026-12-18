@@ -145,9 +145,13 @@ export async function deleteQuote(id: string) {
   const user = await requireStaff();
   await assertQuote(user.id, id);
   await requirePerm(user, "canCreateQuotes", "supprimer des devis");
-  const q = await db.quote.findUniqueOrThrow({ where: { id } });
-  if (q.status !== "BROUILLON") return;
+  const q = await db.quote.findUniqueOrThrow({ where: { id }, include: { _count: { select: { invoices: true } } } });
+  // une facture issue du devis doit rester rattachée à son origine
+  if (q._count.invoices) return;
+  // les demandes de signature en cours sont annulées (le lien ne doit plus permettre de signer) ; les signées restent comme preuve
+  await db.signatureRequest.updateMany({ where: { quoteId: id, status: "EN_ATTENTE" }, data: { status: "ANNULE" } });
   await db.quote.delete({ where: { id } });
+  if (q.dossierId) await db.activity.create({ data: { dossierId: q.dossierId, userId: user.id, kind: "QUOTE", body: `🗑 Devis ${q.number ?? ""} « ${q.label} » supprimé`.replace("  ", " ") } });
   redirect(q.dossierId ? `/prestations/${q.dossierId}` : "/devis");
 }
 

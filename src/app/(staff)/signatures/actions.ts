@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { clientWhere, requirePerm } from "@/lib/permissions";
 import { sendSignatureEmail } from "@/lib/signatureMail";
+import { mailProblem } from "@/lib/mail";
 
 async function load(id: string) {
   const u = await requireStaff();
@@ -40,10 +41,13 @@ export async function extendSignature(id: string) {
 
 
 /** Envoie (ou renvoie) par e-mail le lien personnel de signature. */
-export async function emailSigner(signerId: string) {
+export async function emailSigner(signerId: string, _prev?: unknown): Promise<{ ok: boolean; message: string }> {
   const u = await requireStaff();
   const sg = await db.signatureSigner.findUniqueOrThrow({ where: { id: signerId } });
   const { r } = await load(sg.requestId);
-  await sendSignatureEmail(sg.id, u);
+  const log = await sendSignatureEmail(sg.id, u);
   revalidatePath(`/signatures/${r.id}`);
+  if (!log) return { ok: false, message: "Ce signataire n'a pas d'adresse e-mail." };
+  const problem = mailProblem(log);
+  return problem ? { ok: false, message: problem } : { ok: true, message: `Lien envoyé à ${sg.email}` };
 }

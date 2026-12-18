@@ -21,7 +21,7 @@ import { deleteQuote, duplicateQuote, sendQuote, setQuoteStatus } from "../actio
 export default async function QuotePage({ params }: { params: Promise<{ id: string }> }) {
   await pagePerm(await requireStaff(), "canViewQuotes");
   const { id } = await params;
-  const q = await db.quote.findUnique({ where: { id }, include: { client: true, dossier: true, signatures: { select: { id: true, title: true, status: true, createdAt: true }, orderBy: { createdAt: "desc" } } } });
+  const q = await db.quote.findUnique({ where: { id }, include: { client: true, dossier: true, _count: { select: { invoices: true } }, signatures: { select: { id: true, title: true, status: true, createdAt: true }, orderBy: { createdAt: "desc" } } } });
   if (!q) notFound();
   const me = await requireStaff();
   if (!(await canSeeDoc(me.id, q))) redirect("/devis?acces=associe");
@@ -47,7 +47,15 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
             {q.status !== "ACCEPTE" && <Link href={`/devis/${id}/modifier`} className="btn-secondary">Modifier</Link>}
             <form action={duplicateQuote.bind(null, id)}><button className="btn-secondary">Dupliquer</button></form>
             {q.status === "ACCEPTE" && <form action={invoiceFromQuote.bind(null, id)}><button className="btn-secondary">🧾 Facturer</button></form>}
-            {q.status === "BROUILLON" && <ConfirmButton action={deleteQuote.bind(null, id)} label="Supprimer" title="Supprimer ce brouillon ?" message="Le devis sera définitivement supprimé." className="btn-secondary text-rose-600" />}
+            {q._count.invoices === 0 && (
+              <ConfirmButton
+                action={deleteQuote.bind(null, id)}
+                label="Supprimer"
+                title={q.status === "BROUILLON" ? "Supprimer ce brouillon ?" : `Supprimer le devis ${q.number ?? ""} ?`}
+                message={q.status === "BROUILLON" ? "Le devis sera définitivement supprimé." : `Le devis sera définitivement supprimé.${q.signatures.some((x) => x.status === "EN_ATTENTE") ? " La demande de signature en cours sera annulée." : ""}${q.signatures.some((x) => x.status === "SIGNE") ? " Le document signé et son dossier de preuve restent conservés dans Signatures." : ""}${q.status === "ACCEPTE" ? " La prestation liée n'est pas modifiée." : ""}`}
+                className="btn-secondary text-rose-600"
+              />
+            )}
           </>
         }
       />

@@ -8,6 +8,7 @@ import { SIGNATURE_STATUSES } from "@/lib/signature";
 import { SIGNATURE_LIGHT } from "@/lib/signatureSelect";
 import { date, dateTime } from "@/lib/format";
 import { CopyLink } from "@/components/CopyLink";
+import { SendSignLinkButton } from "@/components/SendSignLinkButton";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Back, Badge, Card, PageHeader } from "@/components/ui";
 import { cancelSignature, deleteSignature, emailSigner, extendSignature } from "../actions";
@@ -77,7 +78,7 @@ export default async function SignatureDetail({ params }: { params: Promise<{ id
                   {s.signedAt && ` · signé le ${dateTime(s.signedAt)} (IP ${s.ip ?? "?"})`}
                 </div>
                 <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-500">
-                  {s.sentAt && <span>✉ lien envoyé le {dateTime(s.sentAt)}</span>}
+                  {s.sentAt ? <span className="text-emerald-700 dark:text-emerald-400">✓ lien envoyé par e-mail le {dateTime(s.sentAt)}</span> : s.email && s.status === "EN_ATTENTE" ? <span className="text-amber-700 dark:text-amber-400">lien pas encore envoyé</span> : null}
                   {s.otpVerifiedAt ? <span className="text-emerald-700 dark:text-emerald-400">✓ identité vérifiée par code e-mail</span> : s.signedAt ? <span>sans code e-mail</span> : null}
                   {s.copySentAt && <span>✓ exemplaire signé envoyé</span>}
                 </div>
@@ -88,7 +89,7 @@ export default async function SignatureDetail({ params }: { params: Promise<{ id
                   <CopyLink url={`${base}/signer/${s.token}`} />
                   {s.email && (
                     <div className="flex flex-col items-end">
-                      <form action={emailSigner.bind(null, s.id)}><button className="text-xs text-link-600 hover:underline">✉ Envoyer le lien par e-mail</button></form>
+                      <SendSignLinkButton action={emailSigner.bind(null, s.id)} alreadySent={!!s.sentAt} />
                       <a
                         href={`mailto:${s.email}?subject=${encodeURIComponent(`Document à signer : ${r.title}`)}&body=${encodeURIComponent(`Bonjour ${s.name},\n\n${r.message ? r.message + "\n\n" : ""}Vous pouvez consulter et signer le document « ${r.title} » en ligne :\n${base}/signer/${s.token}\n\nCordialement,\n${r.createdBy?.name ?? ""}`)}`}
                         className="text-xs text-link-600 hover:underline"
