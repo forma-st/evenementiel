@@ -108,3 +108,33 @@ export async function searchCompanies(q: string): Promise<Company[]> {
   const data = (await res.json()) as { results?: ApiResult[] };
   return (data.results ?? []).map(normalize);
 }
+
+/** Prospection : entreprises actives filtrées par activité (code NAF), département, code postal et taille. */
+export async function prospectCompanies(f: { q?: string; naf?: string; departement?: string; codePostal?: string; minEffectif?: string }): Promise<{ total: number; companies: Company[] }> {
+  const p = new URLSearchParams({ etat_administratif: "A", per_page: "15", page: "1" });
+  if (f.q?.trim()) p.set("q", f.q.trim());
+  if (f.naf?.trim()) p.set("activite_principale", f.naf.trim().toUpperCase());
+  if (f.departement?.trim()) p.set("departement", f.departement.trim());
+  if (f.codePostal?.trim()) p.set("code_postal", f.codePostal.trim());
+  if (f.minEffectif) {
+    const all = ["01", "02", "03", "11", "12", "21", "22", "31", "32", "41", "42", "51", "52", "53"];
+    const i = all.indexOf(f.minEffectif);
+    if (i >= 0) p.set("tranche_effectif_salarie", all.slice(i).join(","));
+  }
+  const res = await fetch(`https://recherche-entreprises.api.gouv.fr/search?${p}`, { headers: { Accept: "application/json" }, next: { revalidate: 3600 } });
+  if (res.status === 429) throw new Error("Trop de recherches d'un coup, réessayez dans une seconde.");
+  if (!res.ok) throw new Error(`Base INSEE indisponible (${res.status}).`);
+  type Etab = { siret?: string; adresse?: string; code_postal?: string; libelle_commune?: string };
+  const data = (await res.json()) as { results?: (ApiResult & { matching_etablissements?: Etab[] })[]; total_results?: number };
+  const local = !!(f.departement || f.codePostal);
+  return {
+    total: data.total_results ?? 0,
+    companies: (data.results ?? []).map((r) => {
+      const c = normalize(r);
+      // filtre géographique : on montre l'établissement situé dans la zone, pas forcément le siège
+      const e = local ? r.matching_etablissements?.[0] : undefined;
+      if (!e?.code_postal || !/^\d{5}$/.test(e.code_postal)) return c;
+      return { ...c, siret: e.siret ?? c.siret, postalCode: e.code_postal, city: e.libelle_commune ? title(e.libelle_commune) : c.city, address: e.adresse && e.adresse.includes(e.code_postal) ? title(e.adresse.slice(0, e.adresse.indexOf(e.code_postal)).trim()) : c.address };
+    }),
+  };
+}

@@ -11,7 +11,7 @@ export type Badges = { lateTasks: number; unreadMessages: number; unreadNotifs: 
 
 /** Emoji de chaque rubrique (plus parlant que des pictogrammes au trait). */
 const EMOJI: Record<string, string> = {
-  "/": "🏠", "/notifications": "🔔", "/messages": "💬", "/prestations": "🎉", "/agenda": "📅", "/clients": "👥",
+  "/": "🏠", "/assistant": "✨", "/notifications": "🔔", "/messages": "💬", "/prestations": "🎉", "/agenda": "📅", "/clients": "👥",
   "/emails": "✉️", "/taches": "✅", "/devis": "📝", "/factures": "🧾", "/catalogue": "📚", "/comptabilite": "📊",
   "/contrats": "📜", "/signatures": "✍️", "/galeries": "📸", "/materiel": "🔊", "/preparer": "📋", "/questionnaires": "🗳️", "/parametres": "⚙️", "/bons-cadeaux": "🎁", "/equipe/demandes": "🙋",
 };
@@ -45,6 +45,7 @@ export function Sidebar({ user, mail, badges: initial, show }: {
 
   const items: Item[] = [
     { href: "/", label: "Tableau de bord", icon: "home" },
+    { href: "/assistant", label: "Assistant", icon: "search" },
     { href: "/notifications", label: "Notifications", icon: "bell", badge: "unreadNotifs", badgeColor: "bg-link-600" },
     ...(show.chat ? [{ href: "/messages", label: "Messages", icon: "chat", badge: "unreadMessages" as const, badgeColor: "bg-link-600" }] : []),
     { href: "/prestations", label: "Prestations", icon: "headphones" },

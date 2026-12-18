@@ -12,6 +12,7 @@
     "db:migrate-data": "tsx prisma/migrate.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "@prisma/client": "6.19.3",
     "@vercel/blob": "2.8.2",
     "bcryptjs": "3.0.3",
