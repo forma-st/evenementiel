@@ -13,11 +13,13 @@ import { GalleryUploader } from "@/components/GalleryUploader";
 import { GalleryFiles } from "@/components/GalleryFiles";
 import { CopyLink } from "@/components/CopyLink";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { assertGalleryVisible } from "@/lib/permissions";
 import { archiveGallery, deleteFiles, deleteGallery, publishGallery, resetFavorites, setCover, sortFilesByName, updateGallery } from "../actions";
 
 export default async function GalleryAdmin({ params }: { params: Promise<{ id: string }> }) {
-  await requireStaff();
+  const me = await requireStaff();
   const { id } = await params;
+  await assertGalleryVisible(me, id);
   const [g, data, rule] = await Promise.all([
     db.gallery.findUnique({ where: { id }, include: { client: true, dossier: true, files: { orderBy: [{ position: "asc" }, { createdAt: "asc" }] } } }),
     galleryFormData(),
@@ -27,10 +29,16 @@ export default async function GalleryAdmin({ params }: { params: Promise<{ id: s
   const link = `${baseUrl()}/g/${g.token}`;
   const st = GALLERY_STATUSES[g.status];
   const total = g.files.reduce((a, f) => a + f.size, 0);
+  // photo de couverture (ou la première image) en fond flouté du bandeau
+  const coverFile = g.files.find((f) => f.id === g.coverId) ?? g.files.find((f) => f.mime.startsWith("image/"));
+  const cover = coverFile ? coverFile.thumbUrl ?? coverFile.url : null;
+  const favs = g.files.filter((f) => f.favorite).length;
+  const expDays = g.expiresAt ? Math.ceil((g.expiresAt.getTime() - Date.now()) / 864e5) : null;
 
   return (
     <div className="space-y-6">
       <Back href="/galeries">Galeries</Back>
+      <div className={`hero-band ${cover ? "hero-photo" : ""}`} style={cover ? ({ "--hero-img": `url("${cover.replace(/"/g, "%22")}")` } as React.CSSProperties) : undefined}>
       <PageHeader
         title={g.title}
         subtitle={<>
@@ -45,6 +53,30 @@ export default async function GalleryAdmin({ params }: { params: Promise<{ id: s
             : <form action={publishGallery.bind(null, id, true)}><button className="btn-primary">🚀 Publier</button></form>}
         </>}
       />
+      </div>
+
+      <div className="float-row grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+        <div className="card min-w-0 p-4">
+          <div className="text-xs text-slate-500">Statut</div>
+          <div className="mt-1"><Badge className={st.color}>{st.label}</Badge></div>
+          <div className="mt-1 text-sm text-slate-600">{g.publishedAt && g.status === "PUBLIEE" ? `En ligne depuis le ${dateTime(g.publishedAt)}` : "Visible seulement par l'équipe"}</div>
+        </div>
+        <div className="card min-w-0 p-4">
+          <div className="text-xs text-slate-500">Fichiers</div>
+          <div className="text-lg font-semibold tabular-nums">{g.files.length}</div>
+          <div className="text-sm text-slate-600">{fileSize(total)}</div>
+        </div>
+        <div className="card min-w-0 p-4">
+          <div className="text-xs text-slate-500">Côté client</div>
+          <div className="text-lg font-semibold tabular-nums">{g.views} <span className="text-sm font-normal text-slate-500">visite(s)</span></div>
+          <div className="text-sm text-slate-600">⬇ {g.downloads} · ♥ {favs} favori(s)</div>
+        </div>
+        <div className="card min-w-0 p-4">
+          <div className="text-xs text-slate-500">Accès</div>
+          <div className="font-mono font-medium tracking-widest">{g.password ?? <span className="font-sans tracking-normal">Lien seul</span>}</div>
+          <div className={`text-sm ${expDays !== null && expDays < 0 ? "text-rose-700" : expDays !== null && expDays <= 7 ? "text-amber-700" : "text-slate-600"}`}>{expDays === null ? "Sans date de fin" : expDays < 0 ? "Lien expiré" : `Expire dans ${expDays} jour(s)`}</div>
+        </div>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title="Partage" className="lg:col-span-1">

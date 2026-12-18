@@ -18,10 +18,10 @@ export function Badge({ className, children }: { className: string; children: Re
 
 export function Card({ title, actions, children, className = "" }: { title?: string; actions?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`card ${className}`}>
+    <section className={`card min-w-0 ${className}`}>
       {title && (
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-          <h2 className="font-semibold">{title}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-100 px-5 py-3">
+          <h2 className="min-w-0 font-semibold">{title}</h2>
           {actions}
         </div>
       )}

@@ -45,9 +45,9 @@ export default async function CatalogPage() {
               {list.map((i) => (
                 <li key={i.id} className={`px-5 py-3 ${i.active ? "" : "opacity-50"}`}>
                   <details>
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-                      <div><div className="font-medium">{i.label}</div>{i.description && <div className="text-xs text-slate-500">{i.description}</div>}</div>
-                      <div className="flex shrink-0 items-center gap-3 text-sm">{i.clientOption && <span className="badge bg-brand-50 text-brand-700" title="Proposé dans l'espace organisation des clients">🛒 option client</span>}<span className="font-medium tabular-nums">{eur(i.unitPrice)} HT</span><span className="text-xs text-link-600">modifier</span></div>
+                    <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                      <div className="min-w-0"><div className="font-medium">{i.label}</div>{i.description && <div className="text-xs text-slate-500">{i.description}</div>}</div>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">{i.clientOption && <span className="badge bg-brand-50 text-brand-700" title="Proposé dans l'espace organisation des clients">🛒 option client</span>}<span className="font-medium tabular-nums">{eur(i.unitPrice)} HT</span><span className="text-xs text-link-600">modifier</span></div>
                     </summary>
                     <div className="mt-3 space-y-2">
                       <ItemForm it={i} vatExempt={c.vatExempt} />

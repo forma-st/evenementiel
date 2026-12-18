@@ -16,8 +16,8 @@ function Tile({ title, counts, href, initial, next }: { title: string; counts: C
       <div className="muted text-xs">{PER.find((x) => x[0] === p)?.[2]}</div>
       <div className="my-auto py-2 text-5xl font-bold tracking-tight tabular-nums sm:py-3 sm:text-7xl">{counts[p]}</div>
       {next
-        ? <Link href={next.href} className="-mt-1 mb-3 block truncate rounded-lg text-sm hover:underline"><span className="muted">Prochaine : </span><span className="font-medium">{day(next.when)}</span> · {next.title}</Link>
-        : <div className="muted -mt-1 mb-3 text-sm">Rien de prévu pour l&apos;instant</div>}
+        ? <Link href={next.href} className="mb-3 block truncate rounded-lg text-sm hover:underline"><span className="muted">Prochaine : </span><span className="font-medium">{day(next.when)}</span> · {next.title}</Link>
+        : <div className="muted mb-3 text-sm">Rien de prévu pour l&apos;instant</div>}
       <div className="flex items-center justify-between gap-2">
         <div className="flex gap-2 text-xs">
           {PER.map(([k, l]) => <button key={k} type="button" onClick={() => setP(k)} aria-pressed={p === k} className={`min-h-8 px-0.5 ${p === k ? "font-semibold text-white" : "muted hover:text-[#fff]"}`}>{l}</button>)}

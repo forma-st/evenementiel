@@ -463,20 +463,6 @@ button:disabled { cursor: progress; }
   background: var(--glass-sheen), var(--glass-solid);
   backdrop-filter: blur(22px) saturate(1.5);
 }
-/* widget posé en surimpression sur les tuiles du dessus (ordinateur) */
-@media (min-width: 768px) {
-  .glass-float {
-    position: relative;
-    z-index: 5;
-    margin-top: -3.25rem;
-    margin-inline: 1.25rem;
-    background: var(--glass-sheen), var(--glass-bg);
-    backdrop-filter: blur(20px) saturate(1.6);
-    box-shadow: var(--float-shadow);
-  }
-  .tiles-under > * > * { padding-bottom: 3.75rem; }
-}
-
 /* tuiles foncées : reflet en haut, liseré de lumière, ombre profonde */
 .tile-navy, .tile-glow, .kpi-tile { position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,.12); }
 .tile-navy::before, .tile-glow::before, .kpi-tile::before {
@@ -493,7 +479,7 @@ button:disabled { cursor: progress; }
 .btn-secondary:hover { background: var(--glass-solid); }
 
 @media (prefers-reduced-transparency: reduce) {
-  .card, .glass-float, .btn-secondary { background: var(--glass-solid); backdrop-filter: none; }
+  .card, .btn-secondary { background: var(--glass-solid); backdrop-filter: none; }
 }
 
 /* ---------- Bandeau d'en-tête en verre coloré + cartes posées dessus ---------- */
@@ -514,3 +500,21 @@ button:disabled { cursor: progress; }
   .float-row { margin-top: -4.25rem !important; padding-inline: 1.25rem; }
   .float-row > .card { position: relative; z-index: 2; box-shadow: var(--float-shadow); backdrop-filter: blur(22px) saturate(1.7);}
 }
+
+/* bandeau de galerie : la photo de couverture, floutée, derrière le verre */
+.hero-photo { isolation: isolate; overflow: hidden; }
+.hero-photo::before {
+  content: ""; position: absolute; inset: -40px; z-index: -1;
+  background: var(--hero-img) center / cover no-repeat;
+  filter: blur(26px) saturate(1.4);
+  opacity: .75;
+}
+.hero-photo::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.35));
+}
+:root[data-theme="dark"] .hero-photo::after { background: linear-gradient(180deg, rgba(8,14,28,.6), rgba(8,14,28,.45)); }
+@media (prefers-color-scheme: dark) { :root[data-theme="system"] .hero-photo::after { background: linear-gradient(180deg, rgba(8,14,28,.6), rgba(8,14,28,.45)); } }
+
+/* longues adresses et identifiants techniques : coupés plutôt que de déborder sur mobile */
+main code, main kbd { overflow-wrap: anywhere; }

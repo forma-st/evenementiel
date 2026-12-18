@@ -6,9 +6,6 @@ import { SIZE_LABEL, SPAN, type LayoutItem, type WidgetId, type WidgetSize } fro
 
 type Catalog = { id: WidgetId; title: string; help: string; size: WidgetSize }[];
 
-/** Widgets sans fenêtre flottante à l'intérieur (le flou d'arrière-plan les casserait). */
-const FLOATABLE: string[] = ["gear", "kpis"];
-
 export function DashboardGrid({ initial, catalog, contents }: {
   initial: LayoutItem[];
   catalog: Catalog;
@@ -77,13 +74,9 @@ export function DashboardGrid({ initial, catalog, contents }: {
       )}
 
       <div className="grid grid-flow-row-dense grid-cols-1 gap-6 md:grid-cols-12">
-        {layout.map((w, i) => {
+        {layout.map((w) => {
           const c = contents[w.id];
-          // widget pleine largeur juste sous « En un coup d'œil » : posé en surimpression sur les tuiles
-          const floats = (x?: typeof w) => !!x && !editing && x.size === "XL" && FLOATABLE.includes(x.id) && !!contents[x.id] && !contents[x.id]?.bare;
-          const prev = layout[i - 1], next = layout[i + 1];
-          const float = floats(w) && prev?.id === "highlights" && !!contents.highlights;
-          if (c?.bare && !editing) return <div key={w.id} className={`min-w-0 ${SPAN[w.size]} ${w.id === "highlights" && floats(next) ? "tiles-under" : ""}`}>{c.body}</div>;
+          if (c?.bare && !editing) return <div key={w.id} className={`min-w-0 ${SPAN[w.size]}`}>{c.body}</div>;
           return (
             <section
               key={w.id}
@@ -92,7 +85,7 @@ export function DashboardGrid({ initial, catalog, contents }: {
               onDragEnd={() => { setDragId(null); setOverId(null); }}
               onDragOver={(e) => { if (editing) { e.preventDefault(); setOverId(w.id); } }}
               onDrop={(e) => { e.preventDefault(); dropOn(w.id); setOverId(null); }}
-              className={`card min-w-0 ${SPAN[w.size]} ${float ? "glass-float" : ""} ${editing ? "cursor-grab border-dashed border-slate-300" : ""} ${dragId === w.id ? "opacity-40" : ""} ${overId === w.id && dragId !== w.id ? "ring-2 ring-link-500" : ""}`}
+              className={`card min-w-0 ${SPAN[w.size]} ${editing ? "cursor-grab border-dashed border-slate-300" : ""} ${dragId === w.id ? "opacity-40" : ""} ${overId === w.id && dragId !== w.id ? "ring-2 ring-link-500" : ""}`}
               aria-label={title(w.id)}
             >
               <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
