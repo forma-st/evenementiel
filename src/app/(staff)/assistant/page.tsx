@@ -3,7 +3,7 @@ import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { PageHeader } from "@/components/ui";
 import { AssistantChat } from "@/components/AssistantChat";
-import { assistantReady } from "@/lib/assistant/agent";
+import { assistantReady, keyDiagnosis } from "@/lib/assistant/agent";
 import { permsFor, taskWhere } from "@/lib/permissions";
 import { addDays, startOfDay } from "@/lib/tasks";
 import { date } from "@/lib/format";
@@ -13,6 +13,7 @@ export const metadata = { title: "Assistant" };
 export default async function AssistantPage() {
   const user = await requireStaff();
   const ready = assistantReady();
+  const diag = ready ? null : keyDiagnosis();
   const start = startOfDay();
   const scope = taskWhere(user, await permsFor(user));
   const mine = { AND: [scope, { assigneeId: user.id, status: { not: "FAIT" } }] };
@@ -35,7 +36,11 @@ export default async function AssistantPage() {
         <div role="status" className="card mb-4 border-amber-300 p-5 text-sm">
           <p className="font-semibold">L&apos;assistant n&apos;est pas encore activé.</p>
           <p className="mt-1 text-slate-600 dark:text-slate-300">
-            Ajoutez la variable <code>ANTHROPIC_API_KEY</code> (clé créée sur console.anthropic.com) dans les réglages de l&apos;hébergement, puis redéployez.
+            {diag?.empty
+              ? "La variable ANTHROPIC_API_KEY existe mais elle est vide : recollez la clé dans Vercel, puis redéployez."
+              : diag?.near.length
+                ? <>Une variable au nom différent a été trouvée : <code>{diag.near.join(", ")}</code>. Renommez-la exactement <code>ANTHROPIC_API_KEY</code> dans Vercel, puis redéployez.</>
+                : <>Le serveur ne voit pas la variable <code>ANTHROPIC_API_KEY</code>{diag?.env ? <> (environnement Vercel : {diag.env})</> : null}. Dans Vercel → Settings → Environment Variables, vérifiez le nom exact et que la case <b>{diag?.env === "preview" ? "Preview" : "Production"}</b> est cochée, puis Deployments → … → Redeploy.</>}
           </p>
         </div>
       )}
