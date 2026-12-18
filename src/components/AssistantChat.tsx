@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 type Action = { label: string; href: string };
-type Turn = { role: "user" | "assistant"; text: string; steps?: string[]; actions?: Action[]; error?: string };
+type Turn = { role: "user" | "assistant"; text: string; steps?: string[]; actions?: Action[]; error?: string; usd?: number };
 
 const KEY = "assistant-conversation";
 
@@ -88,6 +88,7 @@ export function AssistantChat({ ready, firstName }: { ready: boolean; firstName:
           else if (e.type === "action") patchLast((t) => ({ ...t, actions: [...(t.actions ?? []).filter((a) => a.href !== e.action.href), e.action] }));
           else if (e.type === "text") patchLast((t) => ({ ...t, text: t.text ? `${t.text}\n\n${e.text}` : e.text }));
           else if (e.type === "error") patchLast((t) => ({ ...t, error: e.message }));
+          else if (e.type === "cost") patchLast((t) => ({ ...t, usd: e.usd }));
         }
       }
     } catch (e) {
@@ -154,6 +155,7 @@ export function AssistantChat({ ready, firstName }: { ready: boolean; firstName:
                     ))}
                   </div>
                 )}
+                {t.usd != null && t.usd > 0 && <p className="text-[11px] text-slate-400">Coût estimé : {t.usd < 0.01 ? "< 0,01" : t.usd.toFixed(2).replace(".", ",")} $</p>}
                 {t.error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-700 dark:bg-red-950/40 dark:text-red-300">{t.error}</p>}
               </div>
             </div>

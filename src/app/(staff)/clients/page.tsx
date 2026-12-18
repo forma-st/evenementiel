@@ -24,7 +24,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           owner === "aucun" ? { ownerId: null } : owner ? { ownerId: owner } : {},
         ],
       },
-      include: { tagList: true, owner: { select: { name: true } }, _count: { select: { dossiers: true, quotes: true, tasks: true, invoices: true, galleries: true } } },
+      include: { tagList: true, owner: { select: { name: true } }, _count: { select: { dossiers: true, quotes: true, tasks: true, invoices: true, galleries: true, signatures: { where: { status: "SIGNE" } } } } },
       orderBy: { name: "asc" },
     }),
     db.tag.findMany({ orderBy: { name: "asc" } }),
@@ -77,7 +77,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                   
                   <td data-label="" className="text-right">
                     {p.canDeleteClients && (
-                      <DeleteClientButton compact action={deleteClient.bind(null, c.id, "/clients")} anonymize={anonymizeClient.bind(null, c.id)} name={c.name} counts={{ dossiers: c._count.dossiers, quotes: c._count.quotes, tasks: c._count.tasks, invoices: c._count.invoices, galleries: c._count.galleries }} />
+                      <DeleteClientButton compact action={deleteClient.bind(null, c.id, "/clients")} anonymize={anonymizeClient.bind(null, c.id)} name={c.name} counts={{ dossiers: c._count.dossiers, quotes: c._count.quotes, tasks: c._count.tasks, invoices: c._count.invoices, galleries: c._count.galleries, signed: c._count.signatures }} />
                     )}
                   </td>
                 </tr>

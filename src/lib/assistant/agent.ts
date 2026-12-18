@@ -15,7 +15,11 @@ export type AgentEvent =
   | { type: "step"; label: string }
   | { type: "action"; action: Action }
   | { type: "text"; text: string }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string }
+  | { type: "cost"; usd: number };
+
+/** Tarifs Claude Opus 5.5 en $ par million de jetons (et par recherche web), pour l'estimation affichée. */
+const PRICE = { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2, webSearch: 0.01 };
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 
@@ -84,8 +88,12 @@ export async function runAgent(ctx: Ctx, history: ChatTurn[], emit: (e: AgentEve
     { type: "web_search_20260318", name: "web_search", max_uses: 5, user_location: { type: "approximate", country: "FR", timezone: "Europe/Paris" } },
   ];
 
+  let usd = 0;
+  const done = () => emit({ type: "cost", usd: Math.round(usd * 1000) / 1000 });
   for (let step = 0; step < MAX_STEPS; step++) {
     const res = await client.beta.messages.create({
+      // cache automatique de la conversation : chaque étape relit l'historique au tarif réduit
+      cache_control: { type: "ephemeral" },
       model: MODEL,
       max_tokens: 16000,
       system,
@@ -96,6 +104,11 @@ export async function runAgent(ctx: Ctx, history: ChatTurn[], emit: (e: AgentEve
       fallbacks: "default",
     });
 
+    const u = res.usage;
+    usd += ((u.input_tokens ?? 0) * PRICE.input + (u.output_tokens ?? 0) * PRICE.output + (u.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite + (u.cache_read_input_tokens ?? 0) * PRICE.cacheRead) / 1e6
+      + (u.server_tool_use?.web_search_requests ?? 0) * PRICE.webSearch;
+    console.log(`assistant ${ctx.user.id} étape ${step + 1} ${res.stop_reason} in=${u.input_tokens} out=${u.output_tokens} cw=${u.cache_creation_input_tokens} cr=${u.cache_read_input_tokens} ≈ ${usd.toFixed(3)} $`);
+
     for (const b of res.content) {
       if (b.type === "text" && b.text.trim()) emit({ type: "text", text: b.text });
       if (b.type === "server_tool_use" && b.name === "web_search") {
@@ -104,14 +117,14 @@ export async function runAgent(ctx: Ctx, history: ChatTurn[], emit: (e: AgentEve
       }
     }
 
-    if (res.stop_reason === "refusal") return emit({ type: "error", message: "La demande a été refusée par le modèle. Reformulez-la." });
+    if (res.stop_reason === "refusal") { done(); return emit({ type: "error", message: "La demande a été refusée par le modèle. Reformulez-la." }); }
     if (res.stop_reason === "pause_turn") {
       messages.push({ role: "assistant", content: res.content });
       continue;
     }
     if (res.stop_reason !== "tool_use") {
       if (res.stop_reason === "max_tokens") emit({ type: "error", message: "Réponse interrompue (trop longue)." });
-      return;
+      return done();
     }
 
     messages.push({ role: "assistant", content: res.content });
@@ -125,5 +138,6 @@ export async function runAgent(ctx: Ctx, history: ChatTurn[], emit: (e: AgentEve
     }
     messages.push({ role: "user", content: results });
   }
+  done();
   emit({ type: "error", message: "Trop d'étapes : je m'arrête là. Dites-moi comment continuer." });
 }

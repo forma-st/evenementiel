@@ -19,9 +19,12 @@ const RED = ACCENT;
 
 /* ---------- PDF signé + dossier de preuve ---------- */
 
-type SignerProof = { name: string; email: string | null; signedAt: Date; ip: string | null; userAgent: string | null; signatureImage: string | null; viewedAt: Date | null };
+type SignerProof = {
+  name: string; email: string | null; signedAt: Date; ip: string | null; userAgent: string | null; signatureImage: string | null; viewedAt: Date | null;
+  sentAt?: Date | null; otpSentAt?: Date | null; otpVerifiedAt?: Date | null; docHash?: string | null;
+};
 
-export async function buildSignedPdf(r: { id: string; title: string; fileName: string; original: Uint8Array; originalHash: string; createdAt: Date; createdBy: string | null; clientName: string }, signers: SignerProof[]) {
+export async function buildSignedPdf(r: { id: string; title: string; fileName: string; original: Uint8Array; originalHash: string; createdAt: Date; createdBy: string | null; clientName: string; verifyUrl?: string }, signers: SignerProof[]) {
   const COMPANY = await getCompany();
   const logo = await getLogo();
   const doc = await PDFDocument.load(r.original, { ignoreEncryption: true });
@@ -63,7 +66,7 @@ export async function buildSignedPdf(r: { id: string; title: string; fileName: s
   y = pp.getSize().height - 60;
   pp.drawText(clean("Dossier de preuve - signature électronique"), { x: 50, y, size: 15, font: bold, color: INK });
   y -= 18;
-  for (const l of wrap("Signature électronique simple au sens du règlement (UE) n° 910/2014 (eIDAS) et de l'article 1367 du Code civil. Chaque signataire a accédé au document par un lien personnel et unique, en a pris connaissance, a coché la mention « lu et approuvé » puis a apposé sa signature manuscrite numérisée.", font, 8.5, width - 100)) {
+  for (const l of wrap("Signature électronique simple au sens du règlement (UE) n° 910/2014 (eIDAS) et de l'article 1367 du Code civil. Chaque signataire a accédé au document par un lien personnel et unique, a confirmé le contrôle de son adresse e-mail par un code à usage unique (lorsqu'une adresse était renseignée), a pris connaissance du document, a coché la mention « lu et approuvé » puis a apposé sa signature manuscrite numérisée. L'empreinte du document a été contrôlée au moment de chaque signature.", font, 8.5, width - 100)) {
     pp.drawText(l, { x: 50, y, size: 8.5, font, color: MUTED }); y -= 11;
   }
   y -= 10;
@@ -85,13 +88,18 @@ export async function buildSignedPdf(r: { id: string; title: string; fileName: s
     pp.drawLine({ start: { x: 50, y: y + 6 }, end: { x: width - 50, y: y + 6 }, thickness: 0.5, color: LINE });
     y -= 6;
     row(`Signataire ${i + 1}`, `${s.name}${s.email ? ` <${s.email}>` : ""}`);
+    if (s.sentAt) row("Lien envoyé par e-mail le", dateTime(s.sentAt));
     row("Document consulté le", s.viewedAt ? dateTime(s.viewedAt) : "-");
+    row("Vérification d'identité", s.otpVerifiedAt
+      ? `Code à usage unique envoyé à ${s.email} le ${s.otpSentAt ? dateTime(s.otpSentAt) : "-"}, validé le ${dateTime(s.otpVerifiedAt)}`
+      : "Lien personnel uniquement (pas de code e-mail)");
     row("Signé le", dateTime(s.signedAt));
     row("Adresse IP", s.ip ?? "-");
     row("Navigateur", (s.userAgent ?? "-").slice(0, 220));
+    if (s.docHash) row("Empreinte contrôlée à la signature", s.docHash === r.originalHash ? `${s.docHash} (identique à l'original)` : `${s.docHash} (DIFFÉRENTE)`);
   }
   y -= 10;
-  for (const l of wrap("L'empreinte SHA-256 du présent fichier signé est enregistrée dans le logiciel au moment de sa génération : toute modification ultérieure du fichier la rendrait différente.", font, 8, width - 100)) {
+  for (const l of wrap(`L'empreinte SHA-256 du présent fichier signé est enregistrée dans le logiciel au moment de sa génération : toute modification ultérieure du fichier la rendrait différente.${r.verifyUrl ? ` Pour vérifier qu'un exemplaire n'a pas été modifié : ${r.verifyUrl}` : ""}`, font, 8, width - 100)) {
     pp.drawText(l, { x: 50, y, size: 8, font, color: MUTED }); y -= 10;
   }
   pp.drawText(clean(`Signé électroniquement - réf. ${r.id} - page ${total}/${total}`), { x: 20, y: 10, size: 6.5, font, color: MUTED });

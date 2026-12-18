@@ -405,6 +405,14 @@ model SignatureSigner {
   ip             String?
   userAgent      String?
   declineReason  String?
+  sentAt         DateTime?        // dernier envoi du lien par e-mail
+  otpHash        String?          // code de vérification à usage unique (empreinte, jamais en clair)
+  otpExpiresAt   DateTime?
+  otpAttempts    Int              @default(0)
+  otpSentAt      DateTime?
+  otpVerifiedAt  DateTime?        // identité confirmée par le code reçu sur son e-mail
+  docHash        String?          // empreinte SHA-256 du document au moment de la signature
+  copySentAt     DateTime?        // copie du document signé envoyée au signataire
 }
 
 // Une exécution d'une règle planifiée pour une prestation (évite les doublons)

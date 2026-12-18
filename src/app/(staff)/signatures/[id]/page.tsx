@@ -76,6 +76,11 @@ export default async function SignatureDetail({ params }: { params: Promise<{ id
                   {s.viewedAt ? `Document ouvert le ${dateTime(s.viewedAt)}` : "Pas encore ouvert"}
                   {s.signedAt && ` · signé le ${dateTime(s.signedAt)} (IP ${s.ip ?? "?"})`}
                 </div>
+                <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-500">
+                  {s.sentAt && <span>✉ lien envoyé le {dateTime(s.sentAt)}</span>}
+                  {s.otpVerifiedAt ? <span className="text-emerald-700 dark:text-emerald-400">✓ identité vérifiée par code e-mail</span> : s.signedAt ? <span>sans code e-mail</span> : null}
+                  {s.copySentAt && <span>✓ exemplaire signé envoyé</span>}
+                </div>
                 {s.declineReason && <div className="mt-1 text-xs text-brand-700">Motif du refus : {s.declineReason}</div>}
               </div>
               {s.status === "EN_ATTENTE" && r.status === "EN_ATTENTE" && (

@@ -9,13 +9,13 @@ export function DeleteClientButton({ action, anonymize, name, counts, compact }:
   action: () => Promise<void>;
   anonymize?: () => Promise<void>;
   name: string;
-  counts: { dossiers: number; quotes: number; tasks: number; invoices?: number; galleries?: number };
+  counts: { dossiers: number; quotes: number; tasks: number; invoices?: number; galleries?: number; signed?: number };
   compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
-  const hasInvoices = (counts.invoices ?? 0) > 0;
+  const hasInvoices = (counts.invoices ?? 0) > 0 || (counts.signed ?? 0) > 0;
   const linked = [
     counts.dossiers && `${counts.dossiers} prestation(s)`,
     counts.quotes && `${counts.quotes} devis`,
@@ -47,7 +47,9 @@ export function DeleteClientButton({ action, anonymize, name, counts, compact }:
               <>
                 <h2 id="del-client-title" className="text-lg font-semibold">Anonymiser « {name} » ?</h2>
                 <p className="text-sm text-slate-600">
-                  Ce client a <b>{counts.invoices} facture(s)</b>, que la loi impose de conserver 10 ans : il ne peut pas être supprimé.
+                  Ce client a {counts.invoices ? <><b>{counts.invoices} facture(s)</b>, que la loi impose de conserver 10 ans</> : null}
+                  {counts.invoices && counts.signed ? " et " : null}
+                  {counts.signed ? <><b>{counts.signed} document(s) signé(s)</b>, à garder comme preuve</> : null} : il ne peut pas être supprimé.
                 </p>
                 <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600">
                   <li>Effacés : nom, coordonnées, contacts, accès portail, notes, réponses aux questionnaires, contenu des e-mails, galeries et photos.</li>

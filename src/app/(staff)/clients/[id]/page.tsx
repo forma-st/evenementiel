@@ -66,7 +66,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
               action={deleteClient.bind(null, id, "/clients")}
               anonymize={anonymizeClient.bind(null, id)}
               name={client.name}
-              counts={{ dossiers: client.dossiers.length, quotes: client.quotes.length, tasks: client.tasks.length, invoices: invoiceCount, galleries: galleryCount }}
+              counts={{ dossiers: client.dossiers.length, quotes: client.quotes.length, tasks: client.tasks.length, invoices: invoiceCount, galleries: galleryCount, signed: client.signatures.filter((x) => x.status === "SIGNE").length }}
             />}
           </>
         }

@@ -6,5 +6,5 @@ export const SIGNATURE_LIGHT = {
   dossier: { select: { id: true, reference: true, title: true } },
   quote: { select: { id: true, label: true, number: true } },
   createdBy: { select: { name: true } },
-  signers: { select: { id: true, name: true, email: true, token: true, status: true, viewedAt: true, signedAt: true, ip: true, declineReason: true } },
+  signers: { select: { id: true, name: true, email: true, token: true, status: true, viewedAt: true, signedAt: true, ip: true, declineReason: true, sentAt: true, otpVerifiedAt: true, copySentAt: true } },
 } as const;

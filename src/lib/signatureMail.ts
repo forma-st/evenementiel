@@ -18,6 +18,7 @@ Ce lien est personnel. Il est valable jusqu'au ${new Intl.DateTimeFormat("fr-FR"
 
 ${from.name} — ${c.name}`;
   const log = await sendMail({ to: s.email, subject: `Document à signer : ${r.title}`, text, dossierId: r.dossierId, clientId: r.clientId, replyTo: from.email });
+  if (log.status !== "ERREUR") await db.signatureSigner.update({ where: { id: s.id }, data: { sentAt: new Date() } });
   if (r.dossierId) await db.activity.create({ data: { dossierId: r.dossierId, userId: from.id, kind: "EMAIL", body: `✉ Lien de signature envoyé à ${s.name}${log.status === "SIMULE" ? " (simulation)" : log.status === "ERREUR" ? ` — échec : ${log.error}` : ""}` } });
   return log;
 }

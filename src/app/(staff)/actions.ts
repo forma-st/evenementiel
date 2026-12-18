@@ -84,6 +84,8 @@ export async function deleteClient(id: string, back = "/clients") {
   await assertClientVisible(user, id);
   // factures : conservation légale obligatoire → anonymiser au lieu de supprimer
   if (await db.invoice.count({ where: { clientId: id } })) throw new Error("Ce client a des factures (à conserver 10 ans) : utilisez « Anonymiser ».");
+  // documents signés : valeur de preuve (prescription de 5 ans) → anonymiser au lieu de supprimer
+  if (await db.signatureRequest.count({ where: { clientId: id, status: "SIGNE" } })) throw new Error("Ce client a des documents signés (à conserver comme preuve) : utilisez « Anonymiser ».");
   await deleteClientGalleries(id); // photos et fichiers aussi, pas seulement la fiche
   await db.client.delete({ where: { id } });
   revalidatePath("/clients");
