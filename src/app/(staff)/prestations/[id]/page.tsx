@@ -91,6 +91,7 @@ export default async function PrestationPage({ params }: { params: Promise<{ id:
   return (
     <div className="space-y-6">
       <Back href="/prestations">Prestations</Back>
+      <div className="hero-band space-y-5">
       <PageHeader
         title={`${k.icon} ${d.title}`}
         subtitle={<>{d.reference} · <Link href={`/clients/${d.clientId}`} className="text-link-600 hover:underline">{d.client.name}</Link>{d.client.phone && <> · <a href={`tel:${d.client.phone}`} className="hover:underline">{d.client.phone}</a></>}{d.client.email && <> · <a href={`mailto:${d.client.email}`} className="hover:underline">{d.client.email}</a></>}</>}
@@ -125,8 +126,9 @@ export default async function PrestationPage({ params }: { params: Promise<{ id:
           </form>
         ))}
       </div>
+      </div>
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="float-row grid gap-4 md:grid-cols-4">
         <div className="card p-4 md:col-span-2">
           <div className="text-xs text-slate-500">Date</div>
           <div className="text-lg font-semibold capitalize">{d.eventStart ? fullDate(d.eventStart) : "À définir"}</div>

@@ -93,7 +93,7 @@ export function GearTrackingWidget({ toPrepare, out, late, unitsOut, repair }: {
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {tiles.map((t) => (
-          <Link key={t.label} href="/materiel" className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/60 transition hover:ring-brand-300">
+          <Link key={t.label} href="/materiel" className="glass-chip rounded-2xl p-3 transition hover:-translate-y-0.5">
             <div className="text-xs text-slate-500">{t.label}</div>
             <div className="text-2xl font-semibold tabular-nums">{t.value}</div>
             <div className={`truncate text-xs ${t.tone}`}>{t.sub}</div>

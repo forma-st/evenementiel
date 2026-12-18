@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { Portal } from "@/components/Portal";
 import { createTask, deleteTask, updateTask } from "@/app/(staff)/taches/actions";
 import {
   TASK_PRIORITIES, TASK_STATUSES, TASK_TYPES, isOverdue, taskPriority, taskStatus, taskType, type TaskRow,
@@ -366,8 +367,8 @@ function Drawer({ task, users, clients, dossiers, lockLinks, onClose, onUpdate, 
   const st = taskStatus(task.status);
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/20" onClick={onClose}>
-      <aside onClick={(e) => e.stopPropagation()} className="flex h-full w-full max-w-lg flex-col overflow-y-auto bg-white shadow-xl">
+    <Portal><div className="fixed inset-0 z-50 flex justify-end bg-black/20" onClick={onClose}>
+      <aside onClick={(e) => e.stopPropagation()} className="glass-panel flex h-full w-full max-w-lg flex-col overflow-y-auto">
         <div className={`h-1.5 ${st.cell}`} />
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
           <span className={`badge ${st.soft}`}>{st.label}</span>
@@ -443,7 +444,7 @@ function Drawer({ task, users, clients, dossiers, lockLinks, onClose, onUpdate, 
           </div>
         </div>
       </aside>
-    </div>
+    </div></Portal>
   );
 }
 

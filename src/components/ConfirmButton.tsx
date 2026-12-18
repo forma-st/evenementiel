@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { Portal } from "@/components/Portal";
 
 /** Bouton qui ouvre une fenêtre de confirmation avant une action destructive. */
 export function ConfirmButton({ action, label, title, message, confirmLabel = "Supprimer définitivement", className }: {
@@ -16,7 +17,7 @@ export function ConfirmButton({ action, label, title, message, confirmLabel = "S
     <>
       <button type="button" onClick={() => setOpen(true)} className={className ?? "px-2 py-2 text-sm text-slate-400 hover:text-brand-600"}>{label}</button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={() => setOpen(false)}>
+        <Portal><div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={() => setOpen(false)}>
           <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" className="card w-full max-w-md space-y-4 p-6 text-left">
             <h2 className="text-lg font-semibold">{title}</h2>
             <div className="text-sm text-slate-600">{message}</div>
@@ -25,7 +26,7 @@ export function ConfirmButton({ action, label, title, message, confirmLabel = "S
               <button type="button" disabled={pending} onClick={() => start(() => action())} className="btn-danger">{pending ? "…" : confirmLabel}</button>
             </div>
           </div>
-        </div>
+        </div></Portal>
       )}
     </>
   );

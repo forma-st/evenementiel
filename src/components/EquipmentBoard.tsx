@@ -1,4 +1,5 @@
 "use client";
+import { Portal } from "@/components/Portal";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { Fold } from "./Fold";
@@ -401,7 +402,7 @@ export function EquipmentBoard({ items, cats, days, periods, save, remove, top }
       </section>
 
       {/* ajout rapide, toujours à portée de main */}
-      {!adding && <button onClick={() => openAdd(cat)} aria-label="Ajouter du matériel" className="btn-primary fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 rounded-full px-5 py-3 shadow-xl print:hidden md:hidden">+ Matériel</button>}
+      {!adding && <Portal><button onClick={() => openAdd(cat)} aria-label="Ajouter du matériel" className="btn-primary fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 rounded-full px-5 py-3 shadow-xl print:hidden md:hidden">+ Matériel</button></Portal>}
     </div>
   );
 }

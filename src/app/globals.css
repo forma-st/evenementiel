@@ -27,7 +27,7 @@ h1, h2, h3 { font-family: var(--font-display); }
   --page-glow-2: rgba(6, 182, 212, .16);
   --page-glow-3: rgba(124, 92, 246, .12);
   /* verre : fond translucide, reflet diagonal, liseré lumineux, ombre en couches */
-  --glass-bg: rgba(255, 255, 255, .66);
+  --glass-bg: rgba(255, 255, 255, .5);
   --glass-solid: rgba(255, 255, 255, .95);
   --glass-sheen: linear-gradient(155deg, rgba(255,255,255,.9) 0%, rgba(255,255,255,.35) 32%, rgba(255,255,255,0) 58%, rgba(255,255,255,.28) 100%);
   --glass-edge: rgba(255, 255, 255, .8);
@@ -168,7 +168,7 @@ h1, h2, h3 { font-family: var(--font-display); }
   --page-glow-1: rgba(37, 99, 235, .32);
   --page-glow-2: rgba(6, 182, 212, .18);
   --page-glow-3: rgba(124, 92, 246, .16);
-  --glass-bg: rgba(20, 30, 50, .6);
+  --glass-bg: rgba(20, 30, 50, .46);
   --glass-solid: rgba(18, 26, 44, .96);
   --glass-sheen: linear-gradient(155deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.03) 35%, rgba(255,255,255,0) 60%, rgba(255,255,255,.04) 100%);
   --glass-edge: rgba(255, 255, 255, .09);
@@ -310,7 +310,7 @@ h1, h2, h3 { font-family: var(--font-display); }
     --page-glow-1: rgba(37, 99, 235, .32);
     --page-glow-2: rgba(6, 182, 212, .18);
     --page-glow-3: rgba(124, 92, 246, .16);
-    --glass-bg: rgba(20, 30, 50, .6);
+    --glass-bg: rgba(20, 30, 50, .46);
     --glass-solid: rgba(18, 26, 44, .96);
     --glass-sheen: linear-gradient(155deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.03) 35%, rgba(255,255,255,0) 60%, rgba(255,255,255,.04) 100%);
     --glass-edge: rgba(255, 255, 255, .09);
@@ -347,6 +347,7 @@ body {
   border: 1px solid var(--glass-edge);
   background: var(--glass-sheen), var(--glass-bg);
   box-shadow: var(--card-shadow);
+  backdrop-filter: blur(18px) saturate(1.6);
 }
 @utility badge { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium; }
 
@@ -447,11 +448,20 @@ button:disabled { cursor: progress; }
 }
 
 /* ---------- Verre : fenêtres et éléments flottants ---------- */
+/* encart dans un encart : verre plus léger, sans double flou */
+.card .card { backdrop-filter: none;background: var(--glass-sheen), rgba(255,255,255,.35); }
+:root[data-theme="dark"] .card .card { background: var(--glass-sheen), rgba(255,255,255,.03); }
+@media (prefers-color-scheme: dark) { :root[data-theme="system"] .card .card { background: var(--glass-sheen), rgba(255,255,255,.03); } }
+/* panneau latéral (tâche) */
+.glass-panel { background: var(--glass-sheen), var(--glass-solid); backdrop-filter: blur(24px) saturate(1.5);box-shadow: -30px 0 60px -30px rgba(15,40,90,.45); border-left: 1px solid var(--glass-edge); }
+/* petites tuiles de chiffres à l'intérieur des encarts */
+.glass-chip { background: linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,.3)); border: 1px solid var(--glass-edge); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 8px 18px -12px rgba(15,40,90,.35); }
+:root[data-theme="dark"] .glass-chip { background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 10px 20px -12px rgba(0,0,0,.6); }
+@media (prefers-color-scheme: dark) { :root[data-theme="system"] .glass-chip { background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 10px 20px -12px rgba(0,0,0,.6); } }
 /* fenêtres de dialogue : verre presque opaque + flou, pour rester lisibles */
 .fixed > .card, [role="dialog"].card {
   background: var(--glass-sheen), var(--glass-solid);
   backdrop-filter: blur(22px) saturate(1.5);
-  -webkit-backdrop-filter: blur(22px) saturate(1.5);
 }
 /* widget posé en surimpression sur les tuiles du dessus (ordinateur) */
 @media (min-width: 768px) {
@@ -462,7 +472,6 @@ button:disabled { cursor: progress; }
     margin-inline: 1.25rem;
     background: var(--glass-sheen), var(--glass-bg);
     backdrop-filter: blur(20px) saturate(1.6);
-    -webkit-backdrop-filter: blur(20px) saturate(1.6);
     box-shadow: var(--float-shadow);
   }
   .tiles-under > * > * { padding-bottom: 3.75rem; }
@@ -485,4 +494,23 @@ button:disabled { cursor: progress; }
 
 @media (prefers-reduced-transparency: reduce) {
   .card, .glass-float, .btn-secondary { background: var(--glass-solid); backdrop-filter: none; }
+}
+
+/* ---------- Bandeau d'en-tête en verre coloré + cartes posées dessus ---------- */
+.hero-band {
+  position: relative;
+  border-radius: 1.75rem;
+  padding: 1.25rem 1.25rem 1.5rem;
+  border: 1px solid var(--glass-edge);
+  background:
+    radial-gradient(55% 140% at 0% 0%, rgba(91,155,255,.32), transparent 62%),
+    radial-gradient(45% 140% at 100% 0%, rgba(124,92,246,.22), transparent 60%),
+    radial-gradient(40% 120% at 70% 120%, rgba(6,182,212,.2), transparent 60%),
+    var(--glass-sheen), var(--glass-bg);
+  box-shadow: var(--card-shadow);
+}
+@media (min-width: 768px) {
+  .hero-band { padding: 1.75rem 2rem 5rem; }
+  .float-row { margin-top: -4.25rem !important; padding-inline: 1.25rem; }
+  .float-row > .card { position: relative; z-index: 2; box-shadow: var(--float-shadow); backdrop-filter: blur(22px) saturate(1.7);}
 }

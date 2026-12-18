@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { Portal } from "@/components/Portal";
 
 /**
  * Suppression d'un client, ou anonymisation (RGPD) quand des factures doivent être conservées.
@@ -40,7 +41,7 @@ export function DeleteClientButton({ action, anonymize, name, counts, compact }:
         {compact ? (hasInvoices ? "Anonymiser" : "Supprimer") : hasInvoices ? "🔒 Anonymiser" : "🗑 Supprimer"}
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={() => !pending && setOpen(false)}>
+        <Portal><div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={() => !pending && setOpen(false)}>
           <div role="dialog" aria-modal="true" aria-labelledby="del-client-title" onClick={(e) => e.stopPropagation()} className="card w-full max-w-md space-y-4 p-6 text-left">
             {hasInvoices ? (
               <>
@@ -71,7 +72,7 @@ export function DeleteClientButton({ action, anonymize, name, counts, compact }:
                 : <button type="button" disabled={pending} onClick={() => run(action)} className="btn-danger">{pending ? "Suppression…" : "Supprimer définitivement"}</button>}
             </div>
           </div>
-        </div>
+        </div></Portal>
       )}
     </>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { Portal } from "@/components/Portal";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { createFromMeeting, type MeetingInput } from "@/app/rdv/actions";
 import { EVENT_KINDS, SERVICES } from "@/lib/presta";
@@ -106,13 +107,13 @@ export function MeetingForm({ clients, packs, options, questionnaires, initialCl
         {(f.sendPlan || f.questionnaireId) && !(client?.email || f.email) && <p className="text-xs text-amber-700">Ajoutez l&apos;e-mail du client pour les envois.</p>}
       </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur print:hidden">
+      <Portal><div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-3xl items-center gap-3">
           <div className="min-w-0 flex-1"><div className="text-xs text-slate-500">Estimation</div><div className="text-lg font-semibold tabular-nums">{total ? `${eur(total)}${vatExempt ? "" : " HT"}` : "—"}</div></div>
           <button type="button" disabled={pending} onClick={submit} className="btn-primary px-6 py-3 text-base">{pending ? "Création…" : "✅ Créer la prestation"}</button>
         </div>
         {err && <p role="alert" className="mx-auto mt-1 max-w-3xl text-sm font-medium text-rose-700">⛔ {err}</p>}
-      </div>
+      </div></Portal>
     </div>
   );
 }
