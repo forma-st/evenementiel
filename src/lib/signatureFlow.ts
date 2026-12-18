@@ -20,7 +20,7 @@ export async function finalizeIfComplete(requestId: string) {
 
   const { bytes, hash } = await buildSignedPdf(
     { id: r.id, title: r.title, fileName: r.fileName, original: r.original, originalHash: r.originalHash, createdAt: r.createdAt, createdBy: r.createdBy?.name ?? null, clientName: r.client.name, verifyUrl: `${baseUrl()}/verifier` },
-    r.signers.map((s) => ({ name: s.name, email: s.email, signedAt: s.signedAt!, viewedAt: s.viewedAt, ip: s.ip, userAgent: s.userAgent, signatureImage: s.signatureImage, sentAt: s.sentAt, otpSentAt: s.otpSentAt, otpVerifiedAt: s.otpVerifiedAt, docHash: s.docHash })),
+    r.signers.map((s) => ({ name: s.name, email: s.email, signedAt: s.signedAt!, viewedAt: s.viewedAt, ip: s.ip, userAgent: s.userAgent, signatureImage: s.signatureImage, sentAt: s.sentAt, otpSentAt: s.otpSentAt, otpVerifiedAt: s.otpVerifiedAt, otpUnavailableAt: s.otpUnavailableAt, docHash: s.docHash })),
   );
   // mise à jour conditionnelle : évite une double finalisation si deux signatures arrivent en même temps
   const upd = await db.signatureRequest.updateMany({

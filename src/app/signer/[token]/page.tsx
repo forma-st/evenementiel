@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { Logo } from "@/components/Logo";
 import { date, dateTime } from "@/lib/format";
 import { getCompany } from "@/lib/company";
+import { isMailConfigured } from "@/lib/mail";
 import { declineDocument, sendSignCode, signDocument } from "./actions";
 import { SignForm } from "./SignForm";
 
@@ -68,7 +69,7 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
             ) : r.status !== "EN_ATTENTE" ? (
               <div className="rounded-xl bg-slate-100 p-4 text-sm">Cette demande n'est plus en attente de signature.</div>
             ) : (
-              <SignForm sign={signDocument.bind(null, token)} decline={declineDocument.bind(null, token)} sendCode={sendSignCode.bind(null, token)} signerName={s.name} signedUrl={`${docUrl}?signe=1`} maskedEmail={s.email ? s.email.replace(/^(.{1,2})[^@]*(@.*)$/, "$1•••$2") : null} />
+              <SignForm sign={signDocument.bind(null, token)} decline={declineDocument.bind(null, token)} sendCode={sendSignCode.bind(null, token)} signerName={s.name} signedUrl={`${docUrl}?signe=1`} maskedEmail={s.email && isMailConfigured() && !s.otpUnavailableAt ? s.email.replace(/^(.{1,2})[^@]*(@.*)$/, "$1•••$2") : null} />
             )}
           </div>
         </div>

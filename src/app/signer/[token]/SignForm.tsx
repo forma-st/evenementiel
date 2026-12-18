@@ -14,6 +14,8 @@ export function SignForm({ sign, decline, sendCode, signerName, signedUrl, maske
 }) {
   const [codeState, runCode, sending] = useActionState(sendCode, null);
   const [code, setCode] = useState("");
+  // le code n'a pas pu partir : signature par lien seul
+  const needCode = !!maskedEmail && !codeState?.fallback;
   const [state, run, pending] = useActionState(sign, null);
   const [dState, runDecline, declining] = useActionState(decline, null);
   const [showDecline, setShowDecline] = useState(false);
@@ -40,7 +42,7 @@ export function SignForm({ sign, decline, sendCode, signerName, signedUrl, maske
           const sig = (e.currentTarget.elements.namedItem("signature") as HTMLInputElement | null)?.value ?? "";
           if (!agree) { e.preventDefault(); setLocalError("Cochez la case « J'ai lu et j'approuve le document »."); return; }
           if (!sig) { e.preventDefault(); setLocalError("Tracez votre signature dans le cadre."); return; }
-          if (maskedEmail && code.length !== 6) { e.preventDefault(); setLocalError(codeState?.sentTo ? "Saisissez le code à 6 chiffres reçu par e-mail." : "Demandez votre code de vérification par e-mail."); return; }
+          if (needCode && code.length !== 6) { e.preventDefault(); setLocalError(codeState?.sentTo ? "Saisissez le code à 6 chiffres reçu par e-mail." : "Demandez votre code de vérification par e-mail."); return; }
           setLocalError(null);
         }}
         className="space-y-4"
@@ -54,7 +56,7 @@ export function SignForm({ sign, decline, sendCode, signerName, signedUrl, maske
           <div className="rounded-lg border border-slate-200 bg-white p-3 text-sm">
             <p className="font-medium">Code de vérification</p>
             <p className="mt-0.5 text-xs text-slate-500">Pour confirmer votre identité, un code à usage unique est envoyé à {maskedEmail}.</p>
-            {codeState?.sentTo ? (
+            {codeState?.fallback ? null : codeState?.sentTo ? (
               <div className="mt-2 flex items-center gap-2">
                 <label htmlFor="sign-code" className="sr-only">Code reçu par e-mail</label>
                 <input
@@ -67,7 +69,7 @@ export function SignForm({ sign, decline, sendCode, signerName, signedUrl, maske
               <button type="submit" form="sign-code-form" className="btn-secondary mt-2 w-full" disabled={sending}>{sending ? "Envoi du code…" : "✉ Recevoir mon code par e-mail"}</button>
             )}
             {codeState?.sentTo && <p className="mt-1 text-xs text-emerald-700">Code envoyé à {codeState.sentTo} (valable 10 min). Pensez aux courriers indésirables.</p>}
-            {codeState?.error && <p role="alert" className="mt-1 text-xs text-brand-600">{codeState.error}</p>}
+            {codeState?.error && <p role="alert" className={`mt-1 text-xs ${codeState.fallback ? "text-slate-600" : "text-brand-600"}`}>{codeState.error}</p>}
           </div>
         )}
         {(localError ?? state?.error) && <p role="alert" className="text-sm text-brand-600">{localError ?? state?.error}</p>}

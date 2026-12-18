@@ -1,7 +1,7 @@
 "use server";
 import { createHash, randomInt } from "crypto";
 import { rateLimit, requestInfo, safeEqual, tooMany } from "@/lib/security";
-import { sendMail } from "@/lib/mail";
+import { isMailConfigured, sendMail } from "@/lib/mail";
 import { getCompany } from "@/lib/company";
 import { sha256 } from "@/lib/signature";
 import { revalidatePath } from "next/cache";
@@ -10,7 +10,7 @@ import { notify } from "@/lib/notify";
 import { finalizeIfComplete } from "@/lib/signatureFlow";
 
 export type SignState = { error?: string; done?: "SIGNE" | "REFUSE" } | null;
-export type CodeState = { error?: string; sentTo?: string } | null;
+export type CodeState = { error?: string; sentTo?: string; fallback?: boolean } | null;
 
 const OTP_TTL = 10 * 60e3;
 const OTP_MAX_TRIES = 5;
@@ -35,7 +35,11 @@ export async function sendSignCode(token: string, _: CodeState): Promise<CodeSta
     text: `Bonjour ${o.s.name},\n\nVotre code de signature : ${code}\n\nIl est valable 10 minutes et ne sert qu'à signer « ${o.s.request.title} ». Ne le communiquez à personne.\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n\n${c.name}`,
     dossierId: o.s.request.dossierId, clientId: o.s.request.clientId,
   });
-  if (log.status === "ERREUR") return { error: "L'e-mail n'a pas pu être envoyé. Réessayez dans un instant." };
+  if (log.status !== "ENVOYE") {
+    // messagerie indisponible : on ne bloque pas le client, la preuve le mentionnera
+    await db.signatureSigner.update({ where: { id: o.s.id }, data: { otpHash: null, otpUnavailableAt: new Date() } });
+    return { fallback: true, error: "Le code n'a pas pu être envoyé. Vous pouvez signer directement : votre lien personnel suffit." };
+  }
   return { sentTo: maskEmail(o.s.email) };
 }
 
@@ -65,7 +69,7 @@ export async function signDocument(token: string, _: SignState, f: FormData): Pr
   if (image.length > 400_000) return { error: "Signature trop volumineuse, effacez et recommencez." };
   // identification : code reçu par e-mail (si le signataire a une adresse)
   let otpVerifiedAt: Date | null = null;
-  if (o.s.email) {
+  if (o.s.email && isMailConfigured() && !o.s.otpUnavailableAt) {
     const code = String(f.get("code") ?? "").replace(/\D/g, "");
     if (!o.s.otpHash || !o.s.otpExpiresAt) return { error: "Demandez d'abord votre code de vérification par e-mail." };
     if (o.s.otpExpiresAt < new Date()) return { error: "Ce code a expiré : demandez-en un nouveau." };

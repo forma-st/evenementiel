@@ -21,7 +21,7 @@ const RED = ACCENT;
 
 type SignerProof = {
   name: string; email: string | null; signedAt: Date; ip: string | null; userAgent: string | null; signatureImage: string | null; viewedAt: Date | null;
-  sentAt?: Date | null; otpSentAt?: Date | null; otpVerifiedAt?: Date | null; docHash?: string | null;
+  sentAt?: Date | null; otpSentAt?: Date | null; otpVerifiedAt?: Date | null; otpUnavailableAt?: Date | null; docHash?: string | null;
 };
 
 export async function buildSignedPdf(r: { id: string; title: string; fileName: string; original: Uint8Array; originalHash: string; createdAt: Date; createdBy: string | null; clientName: string; verifyUrl?: string }, signers: SignerProof[]) {
@@ -92,7 +92,7 @@ export async function buildSignedPdf(r: { id: string; title: string; fileName: s
     row("Document consulté le", s.viewedAt ? dateTime(s.viewedAt) : "-");
     row("Vérification d'identité", s.otpVerifiedAt
       ? `Code à usage unique envoyé à ${s.email} le ${s.otpSentAt ? dateTime(s.otpSentAt) : "-"}, validé le ${dateTime(s.otpVerifiedAt)}`
-      : "Lien personnel uniquement (pas de code e-mail)");
+      : s.otpUnavailableAt ? `Lien personnel uniquement (code e-mail impossible à envoyer le ${dateTime(s.otpUnavailableAt)})` : "Lien personnel uniquement (pas de code e-mail)");
     row("Signé le", dateTime(s.signedAt));
     row("Adresse IP", s.ip ?? "-");
     row("Navigateur", (s.userAgent ?? "-").slice(0, 220));

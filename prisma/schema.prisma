@@ -411,6 +411,7 @@ model SignatureSigner {
   otpAttempts    Int              @default(0)
   otpSentAt      DateTime?
   otpVerifiedAt  DateTime?        // identité confirmée par le code reçu sur son e-mail
+  otpUnavailableAt DateTime?      // le code n'a pas pu être envoyé (messagerie en panne) : signature par lien seul
   docHash        String?          // empreinte SHA-256 du document au moment de la signature
   copySentAt     DateTime?        // copie du document signé envoyée au signataire
 }
