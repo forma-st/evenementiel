@@ -11,7 +11,7 @@ const PER: [keyof Counts, string, string][] = [["week", "Semaine", "Cette semain
 function Tile({ title, counts, href, initial, next }: { title: string; counts: Counts; href: string; initial: keyof Counts; next: Next }) {
   const [p, setP] = useState<keyof Counts>(initial);
   return (
-    <div className="tile-navy order-2 flex min-h-[150px] flex-col rounded-[26px] p-5 sm:order-none sm:min-h-[220px] sm:p-6 shadow-[0_20px_40px_-24px_rgba(11,26,61,.9)]">
+    <div className="tile-navy order-2 flex min-h-[150px] flex-col rounded-[26px] p-5 sm:order-none sm:min-h-[220px] sm:p-6">
       <div className="text-lg font-semibold leading-tight">{title}</div>
       <div className="muted text-xs">{PER.find((x) => x[0] === p)?.[2]}</div>
       <div className="my-auto py-2 text-5xl font-bold tracking-tight tabular-nums sm:py-3 sm:text-7xl">{counts[p]}</div>
@@ -34,7 +34,7 @@ export function HighlightTiles({ events, rentals, totals, next }: { events: Coun
     <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
       <Tile title="Prestations à venir" counts={events} href="/prestations" initial="month" next={next?.events ?? null} />
       <Tile title="Locations et prêts à venir" counts={rentals} href="/materiel" initial="year" next={next?.rentals ?? null} />
-      <div className="tile-glow order-1 flex flex-col rounded-[26px] p-5 sm:order-none sm:min-h-[220px] sm:p-6 shadow-[0_20px_40px_-24px_rgba(29,85,192,.9)] sm:col-span-2 xl:col-span-1">
+      <div className="tile-glow order-1 flex flex-col rounded-[26px] p-5 sm:order-none sm:min-h-[220px] sm:p-6 sm:col-span-2 xl:col-span-1">
         <div className="text-lg font-semibold">Quelque chose de nouveau ?</div>
         <div className="mt-4 flex gap-6">
           {[["layers", "Prestations", totals.dossiers], ["users", "Clients", totals.clients]].map(([ic, l, n]) => (
