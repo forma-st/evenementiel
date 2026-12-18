@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { Back, Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { PortalAccessForm } from "@/components/PortalAccessForm";
 import { QUOTE_STATUSES, date, eur, statusOf } from "@/lib/format";
-import { addContact, createPortalAccess, deleteClient, deleteContact } from "../../actions";
+import { addContact, anonymizeClient, createPortalAccess, deleteClient, deleteContact } from "../../actions";
 import { TaskBoard } from "@/components/TaskBoard";
 import { DeleteClientButton } from "@/components/DeleteClientButton";
 import { TagChips } from "@/components/TagPicker";
@@ -35,6 +35,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     },
   });
   if (!client) notFound();
+  const [invoiceCount, galleryCount] = await Promise.all([db.invoice.count({ where: { clientId: id } }), db.gallery.count({ where: { clientId: id } })]);
   const staff = await db.user.findMany({ where: { role: { not: "CLIENT" }, active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } });
 
   return (
@@ -53,11 +54,13 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
             <Link href={`/rdv?client=${id}`} className="btn-secondary">🤝 Rendez-vous</Link>
             <Link href={`/prestations/nouveau?clientId=${id}`} className="btn-secondary">+ Prestation</Link>
             <Link href={`/devis/nouveau?clientId=${id}`} className="btn-secondary">+ Devis</Link>
+            <a href={`/api/clients/${id}/export`} className="btn-secondary" title="Toutes les données de ce client (demande d'accès RGPD)">⬇ Ses données</a>
             <Link href={`/clients/${id}/modifier`} className="btn-primary">Modifier</Link>
             {perms.canDeleteClients && <DeleteClientButton
               action={deleteClient.bind(null, id, "/clients")}
+              anonymize={anonymizeClient.bind(null, id)}
               name={client.name}
-              counts={{ dossiers: client.dossiers.length, quotes: client.quotes.length, tasks: client.tasks.length }}
+              counts={{ dossiers: client.dossiers.length, quotes: client.quotes.length, tasks: client.tasks.length, invoices: invoiceCount, galleries: galleryCount }}
             />}
           </>
         }

@@ -17,6 +17,7 @@ import { nextReference } from "@/lib/reference";
 import { INTERNAL_CLIENT, eventKind, isGearOnly } from "@/lib/presta";
 import type { Field } from "@/lib/questionnaire";
 import { assertClientVisible, assertDossierVisible, permsFor, requirePerm } from "@/lib/permissions";
+import { anonymizeClient as anonymize, deleteClientGalleries } from "@/lib/rgpd";
 import { notify } from "@/lib/notify";
 import { runAutomations } from "@/lib/automations";
 import { DOSSIER_STATUSES, dateTime, eur, fromParis, statusOf } from "@/lib/format";
@@ -81,9 +82,23 @@ export async function deleteClient(id: string, back = "/clients") {
   const user = await requireStaff();
   await requirePerm(user, "canDeleteClients", "supprimer des clients");
   await assertClientVisible(user, id);
+  // factures : conservation légale obligatoire → anonymiser au lieu de supprimer
+  if (await db.invoice.count({ where: { clientId: id } })) throw new Error("Ce client a des factures (à conserver 10 ans) : utilisez « Anonymiser ».");
+  await deleteClientGalleries(id); // photos et fichiers aussi, pas seulement la fiche
   await db.client.delete({ where: { id } });
   revalidatePath("/clients");
   redirect(safeBack(back, "/clients"));
+}
+
+/** RGPD : efface les données personnelles du client, garde factures et devis. */
+export async function anonymizeClient(id: string) {
+  const user = await requireStaff();
+  await requirePerm(user, "canDeleteClients", "anonymiser des clients");
+  await assertClientVisible(user, id);
+  await anonymize(id, user.id);
+  revalidatePath("/clients");
+  revalidatePath(`/clients/${id}`);
+  redirect(`/clients/${id}`);
 }
 
 export async function addContact(clientId: string, f: FormData) {
