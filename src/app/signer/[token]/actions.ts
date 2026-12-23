@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { notify } from "@/lib/notify";
 import { finalizeIfComplete } from "@/lib/signatureFlow";
+import { applyQuoteOptions, optionsEditableForSigner } from "@/lib/quoteOptions";
 
 export type SignState = { error?: string; done?: "SIGNE" | "REFUSE" } | null;
 export type CodeState = { error?: string; sentTo?: string; fallback?: boolean } | null;
@@ -109,4 +110,16 @@ export async function declineDocument(token: string, _: SignState, f: FormData):
   });
   revalidatePath(`/signer/${token}`);
   return { done: "REFUSE" };
+}
+
+/** Devis à signer : le signataire coche les options qu'il retient, le document à signer est régénéré. */
+export async function chooseSignOptions(token: string, chosen: number[]): Promise<{ error?: string }> {
+  const lim = await rateLimit(`sign-opt:${token.slice(0, 16)}`, 120, 60 * 60e3);
+  if (!lim.ok) return { error: tooMany(lim.retryAfter) };
+  if (!Array.isArray(chosen) || chosen.some((i) => !Number.isInteger(i) || i < 0 || i > 500)) return { error: "Choix invalide." };
+  const o = await optionsEditableForSigner(token);
+  if (!o) return { error: "Les options ne peuvent plus être modifiées sur ce document." };
+  await applyQuoteOptions(o.quote.id, chosen, `${o.signer.name}, avant signature`);
+  revalidatePath(`/signer/${token}`);
+  return {};
 }

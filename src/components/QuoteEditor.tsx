@@ -124,6 +124,12 @@ export function QuoteEditor({ action, clients, dossiers, catalog, initial, vatEx
                 <td>
                   <input value={l.label} onChange={(e) => set(i, { label: e.target.value })} placeholder="Prestation…" className="input font-medium" />
                   <textarea value={l.description ?? ""} onChange={(e) => set(i, { description: e.target.value })} placeholder="Détail (facultatif)" rows={1} className="input mt-1 text-xs text-slate-600" />
+                  {mode === "quote" && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                      <label className="flex items-center gap-1.5"><input type="checkbox" checked={!!l.optional} onChange={(e) => set(i, { optional: e.target.checked || undefined, chosen: undefined })} className="h-3.5 w-3.5 accent-brand-600" /> En option (le client la coche s&apos;il la veut)</label>
+                      {l.optional && <label className="flex items-center gap-1.5"><input type="checkbox" checked={!!l.chosen} onChange={(e) => set(i, { chosen: e.target.checked || undefined })} className="h-3.5 w-3.5 accent-brand-600" /> déjà retenue</label>}
+                    </div>
+                  )}
                 </td>
                 <td><input type="number" min={0} step="any" value={l.quantity} onChange={(e) => set(i, { quantity: Number(e.target.value) })} className="input w-20" /></td>
                 <td>
@@ -140,7 +146,7 @@ export function QuoteEditor({ action, clients, dossiers, catalog, initial, vatEx
                     </select>
                   </td>
                 )}
-                <td className="pt-5 text-right font-medium whitespace-nowrap">{eur(lineNet(l))}{l.discount ? <div className="text-xs font-normal text-slate-400 line-through">{eur(l.quantity * l.unitPrice)}</div> : null}</td>
+                <td className={`pt-5 text-right font-medium whitespace-nowrap ${l.optional && !l.chosen ? "text-slate-400" : ""}`}>{eur(lineNet(l))}{l.optional && !l.chosen ? <div className="text-xs font-normal">hors total</div> : null}{l.discount ? <div className="text-xs font-normal text-slate-400 line-through">{eur(l.quantity * l.unitPrice)}</div> : null}</td>
                 <td className="pt-4 whitespace-nowrap text-slate-400">
                   <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="px-1 hover:text-slate-700 disabled:opacity-30" title="Monter">↑</button>
                   <button type="button" onClick={() => move(i, 1)} disabled={i === lines.length - 1} className="px-1 hover:text-slate-700 disabled:opacity-30" title="Descendre">↓</button>

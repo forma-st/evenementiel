@@ -1,7 +1,7 @@
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage, type PDFImage } from "pdf-lib";
 import type { Company } from "./company";
 import { date } from "./format";
-import { type QuoteLine, depositOf, lineDiscount, lineNet, totals, unitLabel } from "./quotes";
+import { type QuoteLine, depositOf, isIncluded, lineDiscount, lineNet, totals, unitLabel } from "./quotes";
 import { DEFAULT_STYLE, hexRgb, tint, type PdfStyle } from "./pdfStyle";
 
 export const ACCENT = rgb(0.114, 0.373, 0.839);
@@ -170,9 +170,9 @@ export async function quoteToPdf(q: QuotePdfInput, c: Company, logo: string | nu
   };
   head();
   q.lines.forEach((l, idx) => {
-    const label = wrap(l.label, f.bold, 9, 270 - num);
+    const label = wrap(l.optional ? `${l.chosen ? "[X] Option retenue" : "[ ] En option"} : ${l.label}` : l.label, f.bold, 9, 270 - num);
     const desc = style.showDescriptions && l.description ? wrap(l.description, f.font, 8, 270 - num) : [];
-    const h = 11 * label.length + 10 * desc.length + 8 + (lineDiscount(l) > 0 && label.length + desc.length < 2 ? 4 : 0);
+    const h = 11 * label.length + 10 * desc.length + 8 + ((lineDiscount(l) > 0 || l.optional) && label.length + desc.length < 2 ? 4 : 0);
     if (y - h < 120) { drawFooter(page, f, c); page = doc.addPage(A4); y = height - 60; head(); }
     if (L === "moderne" && idx % 2 === 1) page.drawRectangle({ x: 45, y: y - h + 12, width: width - 90, height: h, color: rgb(0.975, 0.98, 0.99) });
     if (num) page.drawText(String(idx + 1), { x: 50, y, size: 9, font: f.font, color: MUTED });
@@ -184,7 +184,12 @@ export async function quoteToPdf(q: QuotePdfInput, c: Company, logo: string | nu
     if (lineDiscount(l) > 0) page.drawText(clean(`remise ${lineDiscount(l)} %`), { x: cols[2], y: y - 10, size: 7.5, font: f.font, color: MUTED });
     if (!c.vatExempt) page.drawText(`${l.vatRate} %`, { x: cols[3], y, size: 9, font: f.font });
     const tot = eurPdf(lineNet(l));
-    page.drawText(tot, { x: width - 50 - f.font.widthOfTextAtSize(tot, 9), y, size: 9, font: f.font });
+    const inc = isIncluded(l);
+    page.drawText(tot, { x: width - 50 - f.font.widthOfTextAtSize(tot, 9), y, size: 9, font: f.font, color: inc ? INK : MUTED });
+    if (l.optional) {
+      const note = inc ? "comprise" : "non comprise";
+      page.drawText(note, { x: width - 50 - f.font.widthOfTextAtSize(note, 7.5), y: y - 10, size: 7.5, font: f.font, color: MUTED });
+    }
     y -= h;
     if (L !== "moderne") page.drawLine({ start: { x: 45, y: y + 11 }, end: { x: width - 45, y: y + 11 }, thickness: 0.5, color: LINE });
   });
@@ -212,6 +217,7 @@ export async function quoteToPdf(q: QuotePdfInput, c: Company, logo: string | nu
     y -= b ? 20 : 14;
   }
   if (c.vatExempt) { page.drawText(clean("TVA non applicable, art. 293 B du CGI"), { x: 360, y, size: 8, font: f.italic, color: MUTED }); y -= 14; }
+  if (q.lines.some((l) => !isIncluded(l))) { page.drawText(clean("Options non retenues : non comprises dans ce total"), { x: 360, y, size: 8, font: f.italic, color: MUTED }); y -= 14; }
 
   const total = c.vatExempt ? t.totalHT : t.totalTTC;
   if (style.showDeposit && q.depositPercent > 0) {

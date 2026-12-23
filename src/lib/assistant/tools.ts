@@ -155,6 +155,7 @@ const defs = {
         tva: z.number().min(0).max(20).optional(),
         unite: z.enum(["forfait", "piece", "hour", "day", "km", "person"]).optional(),
         remise_pourcent: z.number().min(0).max(100).optional(),
+        en_option: z.boolean().optional().describe("Ligne proposée en option : hors total, le client la coche s'il la veut"),
       })).min(1).max(40),
       remise_ht: z.number().min(0).optional(),
       acompte_pourcent: z.number().min(0).max(100).default(30),
@@ -375,7 +376,7 @@ const impl: { [N in Name]: (ctx: Ctx, i: Input<N>) => Promise<Result> } = {
       const label = l.libelle?.trim() || c?.label;
       const unitPrice = l.prix_unitaire_ht ?? c?.unitPrice;
       if (!label || unitPrice == null) throw new Error(`Ligne ${n + 1} : il faut un article du catalogue, ou un libellé et un prix HT.`);
-      return { label, description: l.description?.trim() || c?.description || undefined, quantity: l.quantite, unitPrice, vatRate: l.tva ?? c?.vatRate ?? 20, unit: l.unite ?? c?.unit ?? "forfait", ...(l.remise_pourcent ? { discount: l.remise_pourcent } : {}) };
+      return { label, description: l.description?.trim() || c?.description || undefined, quantity: l.quantite, unitPrice, vatRate: l.tva ?? c?.vatRate ?? 20, unit: l.unite ?? c?.unit ?? "forfait", ...(l.remise_pourcent ? { discount: l.remise_pourcent } : {}), ...(l.en_option ? { optional: true } : {}) };
     });
     const discount = i.remise_ht ?? 0;
     const t = totals(lines, discount);

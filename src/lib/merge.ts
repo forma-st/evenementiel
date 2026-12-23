@@ -105,7 +105,7 @@ export async function varsForDossier(dossierId: string): Promise<MergeVars> {
     "devis.numero": q?.number ?? "",
     "devis.total_ht": t ? eur(t.totalHT) : eur(d.amount),
     "devis.total_ttc": t ? eur(t.totalTTC) : eur(d.amount),
-    "devis.detail": lines.map((l) => `- ${l.label}${l.quantity !== 1 ? ` (x${l.quantity})` : ""} : ${eur(lineNet(l))} HT${l.discount ? ` (remise ${l.discount} %)` : ""}`).join("\n"),
+    "devis.detail": lines.map((l) => `- ${l.optional ? (l.chosen ? "Option retenue : " : "En option : ") : ""}${l.label}${l.quantity !== 1 ? ` (x${l.quantity})` : ""} : ${eur(lineNet(l))} HT${l.discount ? ` (remise ${l.discount} %)` : ""}`).join("\n"),
     acompte: eur(dep),
     "acompte.pourcentage": `${pct} %`,
     solde: eur(Math.max(0, total - dep)),

@@ -6,7 +6,7 @@ import { requireStaff } from "@/lib/auth";
 import { requirePerm } from "@/lib/permissions";
 import { canSeeDoc, canSeeFinance, getEntity, pickEntity } from "@/lib/entities";
 import { ForbiddenError } from "@/lib/permissions";
-import { type QuoteLine, parseLines, totals } from "@/lib/quotes";
+import { type QuoteLine, includedLines, parseLines, totals } from "@/lib/quotes";
 import { buildInvoiceFiles, buyerSnapshot, sellerSnapshot, INVOICE_KINDS } from "@/lib/invoices";
 import { refreshInvoiceStatus } from "@/lib/invoiceStatus";
 import { sendMail } from "@/lib/mail";
@@ -30,7 +30,8 @@ async function assertInvoice(userId: string, id: string) {
 
 async function amounts(lines: QuoteLine[], discount: number, entityId: string | null) {
   const c = await getEntity(entityId);
-  const ls = c.vatExempt ? lines.map((l) => ({ ...l, vatRate: 0 })) : lines;
+  const kept = includedLines(lines); // les options non retenues ne sont pas facturées
+  const ls = c.vatExempt ? kept.map((l) => ({ ...l, vatRate: 0 })) : kept;
   const t = totals(ls, discount);
   return { lines: ls, totalHT: t.totalHT, totalTVA: t.vat, totalTTC: t.totalTTC };
 }

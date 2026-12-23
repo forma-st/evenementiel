@@ -4,7 +4,9 @@ import { db } from "@/lib/db";
 import { Logo } from "@/components/Logo";
 import { getCompany } from "@/lib/company";
 import { date, eur, TZ } from "@/lib/format";
-import { parseLines, totals, unitLabel, depositOf, lineNet } from "@/lib/quotes";
+import { parseLines, totals, unitLabel, depositOf, lineNet, isIncluded, optionLines } from "@/lib/quotes";
+import { QuoteOptionPicker } from "@/components/QuoteOptionPicker";
+import { chooseQuoteOptions } from "./actions";
 import { eventKind, servicesLabel } from "@/lib/presta";
 import { notify } from "@/lib/notify";
 import { currentUser } from "@/lib/auth";
@@ -32,6 +34,8 @@ export default async function PublicQuote({ params, searchParams }: { params: Pr
   const total = c.vatExempt ? t.totalHT : t.totalTTC;
   const d = q.dossier;
   const expired = q.validUntil < new Date() && q.status !== "ACCEPTE";
+  const options = optionLines(lines);
+  const canChoose = q.status === "ENVOYE" && !expired && !preview;
 
   return (
     <div className="min-h-screen px-4 py-8">
@@ -54,10 +58,10 @@ export default async function PublicQuote({ params, searchParams }: { params: Pr
             </div>
           )}
           <div className="mt-6 divide-y divide-slate-100">
-            {lines.map((l, i) => (
-              <div key={i} className="flex items-start justify-between gap-4 py-3">
+            {lines.map((l, i) => (canChoose && l.optional ? null :
+              <div key={i} className={`flex items-start justify-between gap-4 py-3 ${isIncluded(l) ? "" : "text-slate-400"}`}>
                 <div className="min-w-0">
-                  <div className="font-medium">{l.label}</div>
+                  <div className="font-medium">{l.optional && <span className="mr-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{l.chosen ? "Option retenue" : "Option non retenue"}</span>}{l.label}</div>
                   {l.description && <div className="text-sm whitespace-pre-wrap text-slate-500">{l.description}</div>}
                   <div className="text-xs text-slate-400">{l.quantity} {unitLabel(l.unit).toLowerCase()} × {eur(l.unitPrice)} HT{l.discount ? <span className="font-medium text-emerald-700"> · remise {l.discount} %</span> : null}</div>
                 </div>
@@ -65,6 +69,14 @@ export default async function PublicQuote({ params, searchParams }: { params: Pr
               </div>
             ))}
           </div>
+          {options.length > 0 && (canChoose ? (
+            <div className="mt-4">
+              <QuoteOptionPicker
+                options={options.map((o) => ({ index: o.index, label: o.label, description: o.description, price: `${eur(lineNet(o))}${c.vatExempt ? "" : " HT"}`, chosen: !!o.chosen }))}
+                save={chooseQuoteOptions.bind(null, token)}
+              />
+            </div>
+          ) : preview ? <p className="mt-2 text-xs text-slate-500">Le client pourra cocher ici les options proposées.</p> : null)}
           <dl className="mt-4 ml-auto max-w-72 space-y-1 border-t border-slate-200 pt-4 text-sm">
             {q.discount > 0 && <div className="flex justify-between text-emerald-700"><dt>Remise</dt><dd>− {eur(q.discount)}</dd></div>}
             {c.vatExempt ? (

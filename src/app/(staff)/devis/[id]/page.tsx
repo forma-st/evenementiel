@@ -6,7 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { Back, Badge, Card, PageHeader } from "@/components/ui";
 import { date, dateTime, eur, quoteStatus } from "@/lib/format";
-import { parseLines, totals, unitLabel, depositOf, lineNet } from "@/lib/quotes";
+import { parseLines, totals, unitLabel, depositOf, lineNet, isIncluded } from "@/lib/quotes";
 import { SIGNATURE_STATUSES } from "@/lib/signature";
 import { getCompany } from "@/lib/company";
 import { baseUrl } from "@/lib/merge";
@@ -89,12 +89,12 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
             <thead><tr><th>Désignation</th><th>Qté</th><th>PU HT</th>{!c.vatExempt && <th>TVA</th>}<th className="text-right">Total HT</th></tr></thead>
             <tbody>
               {lines.map((l, i) => (
-                <tr key={i}>
-                  <td><div className="font-medium">{l.label}</div>{l.description && <div className="text-xs whitespace-pre-wrap text-slate-500">{l.description}</div>}</td>
+                <tr key={i} className={isIncluded(l) ? "" : "text-slate-400"}>
+                  <td>{l.optional && <Badge className={l.chosen ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}>{l.chosen ? "Option retenue" : "En option"}</Badge>}<div className="font-medium">{l.label}</div>{l.description && <div className="text-xs whitespace-pre-wrap text-slate-500">{l.description}</div>}</td>
                   <td className="whitespace-nowrap">{l.quantity} {l.unit && l.unit !== "piece" ? unitLabel(l.unit).toLowerCase() : ""}</td>
                   <td>{eur(l.unitPrice)}{l.discount ? <div className="text-xs text-emerald-700">remise {l.discount} %</div> : null}</td>
                   {!c.vatExempt && <td>{l.vatRate} %</td>}
-                  <td className="text-right">{eur(lineNet(l))}</td>
+                  <td className="text-right">{eur(lineNet(l))}{l.optional && !l.chosen && <div className="text-xs">non comprise</div>}</td>
                 </tr>
               ))}
             </tbody>
@@ -111,6 +111,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
           )}
           {q.depositPercent > 0 && <div className="flex justify-between text-brand-700"><dt>Acompte {q.depositPercent} %</dt><dd>{eur(depositOf(total, q.depositPercent))}</dd></div>}
         </dl>
+        {lines.some((l) => l.optional) && <p className="mt-2 text-right text-xs text-slate-500">{lines.some((l) => !isIncluded(l)) ? "Les options non retenues ne sont pas comprises dans le total. " : ""}Le client peut cocher les options avant d&apos;accepter ou de signer.</p>}
         {q.notes && <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm whitespace-pre-wrap text-slate-600">{q.notes}</p>}
       </Card>
 

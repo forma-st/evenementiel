@@ -4,7 +4,11 @@ import { Logo } from "@/components/Logo";
 import { date, dateTime } from "@/lib/format";
 import { getCompany } from "@/lib/company";
 import { isMailConfigured } from "@/lib/mail";
-import { declineDocument, sendSignCode, signDocument } from "./actions";
+import { chooseSignOptions, declineDocument, sendSignCode, signDocument } from "./actions";
+import { optionsEditableForSigner } from "@/lib/quoteOptions";
+import { lineNet, optionLines, parseLines } from "@/lib/quotes";
+import { eur } from "@/lib/format";
+import { QuoteOptionPicker } from "@/components/QuoteOptionPicker";
 import { SignForm } from "./SignForm";
 
 export const metadata = { title: "Signature électronique", robots: { index: false } };
@@ -21,6 +25,9 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
   const COMPANY = await getCompany();
   if (!s.viewedAt && s.status === "EN_ATTENTE") await db.signatureSigner.update({ where: { id: s.id }, data: { viewedAt: new Date() } });
   const docUrl = `/api/sign/${token}`;
+  const version = r.originalHash.slice(0, 10); // le document change quand le client coche des options
+  const editable = await optionsEditableForSigner(token);
+  const options = editable ? optionLines(parseLines(editable.quote.lines)) : [];
   const expired = r.expiresAt < new Date();
   const closed = r.status !== "EN_ATTENTE" || s.status !== "EN_ATTENTE" || expired;
 
@@ -37,9 +44,9 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
               <div className="truncate font-semibold">{r.title}</div>
               <div className="text-xs text-slate-500">{r.fileName}</div>
             </div>
-            <a href={docUrl} target="_blank" className="btn-secondary shrink-0 py-1.5 text-xs">Ouvrir le document ↗</a>
+            <a href={`${docUrl}?v=${version}`} target="_blank" className="btn-secondary shrink-0 py-1.5 text-xs">Ouvrir le document ↗</a>
           </div>
-          <iframe src={`${docUrl}#view=FitH`} title="Document à signer" className="h-[70vh] w-full bg-slate-100" />
+          <iframe key={version} src={`${docUrl}?v=${version}#view=FitH`} title="Document à signer" className="h-[70vh] w-full bg-slate-100" />
         </div>
         <div className="card h-fit border-t-4 border-t-brand-600 p-5 lg:sticky lg:top-6">
           <div className="text-sm text-slate-500">{r.client.name}</div>
@@ -69,7 +76,18 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
             ) : r.status !== "EN_ATTENTE" ? (
               <div className="rounded-xl bg-slate-100 p-4 text-sm">Cette demande n'est plus en attente de signature.</div>
             ) : (
+              <>
+              {options.length > 0 && (
+                <div className="mb-5">
+                  <QuoteOptionPicker
+                    options={options.map((o) => ({ index: o.index, label: o.label, description: o.description, price: `${eur(lineNet(o))} HT`, chosen: !!o.chosen }))}
+                    save={chooseSignOptions.bind(null, token)}
+                    note="Cochez les options que vous souhaitez : le devis et son total sont mis à jour avant votre signature."
+                  />
+                </div>
+              )}
               <SignForm sign={signDocument.bind(null, token)} decline={declineDocument.bind(null, token)} sendCode={sendSignCode.bind(null, token)} signerName={s.name} signedUrl={`${docUrl}?signe=1`} maskedEmail={s.email && isMailConfigured() && !s.otpUnavailableAt ? s.email.replace(/^(.{1,2})[^@]*(@.*)$/, "$1•••$2") : null} />
+              </>
             )}
           </div>
         </div>
