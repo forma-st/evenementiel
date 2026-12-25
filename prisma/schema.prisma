@@ -10,73 +10,73 @@ datasource db {
 
 // Rôles : ADMIN, MANAGER (responsable / équipe admin), MEMBER (collaborateur), CLIENT (portail)
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  name         String
-  passwordHash String
-  role         String    @default("MEMBER")
-  active       Boolean   @default(true)
-  phone        String?
-  jobTitle     String?
-  icsToken     String?
-  dashboardLayout String? // disposition personnalisée du tableau de bord (JSON)
-  sessionVersion Int    @default(0) // incrémenté pour déconnecter toutes les sessions
-  resetTokenHash String? // empreinte SHA-256 du lien « mot de passe oublié » (le lien lui-même n'est jamais stocké)
-  resetExpires   DateTime?
-  totpSecret   String?   // double authentification (application d'authentification)
-  totpEnabled  Boolean   @default(false)
-  recoveryCodes String?  // codes de secours (empreintes SHA-256, JSON)
-  lastLoginAt  DateTime?
-  loginEvents  LoginEvent[]
-  clientsOwned Client[]  @relation("ClientOwner")
-  notifications Notification[]
-  messages     Message[]
-  memberships  ConversationMember[]
-  eventsOrganized Event[] @relation("EventOrganizer")
-  eventAttendances EventAttendee[]
+  id                String               @id @default(cuid())
+  email             String               @unique
+  name              String
+  passwordHash      String
+  role              String               @default("MEMBER")
+  active            Boolean              @default(true)
+  phone             String?
+  jobTitle          String?
+  icsToken          String?
+  dashboardLayout   String? // disposition personnalisée du tableau de bord (JSON)
+  sessionVersion    Int                  @default(0) // incrémenté pour déconnecter toutes les sessions
+  resetTokenHash    String? // empreinte SHA-256 du lien « mot de passe oublié » (le lien lui-même n'est jamais stocké)
+  resetExpires      DateTime?
+  totpSecret        String? // double authentification (application d'authentification)
+  totpEnabled       Boolean              @default(false)
+  recoveryCodes     String? // codes de secours (empreintes SHA-256, JSON)
+  lastLoginAt       DateTime?
+  loginEvents       LoginEvent[]
+  clientsOwned      Client[]             @relation("ClientOwner")
+  notifications     Notification[]
+  messages          Message[]
+  memberships       ConversationMember[]
+  eventsOrganized   Event[]              @relation("EventOrganizer")
+  eventAttendances  EventAttendee[]
   signatureRequests SignatureRequest[]
-  clientId     String?
-  client       Client?   @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  dossiers     Dossier[] @relation("Assignee")
-  activities   Activity[]
-  tasks        Task[]    @relation("TaskAssignee")
-  tasksCreated Task[]    @relation("TaskCreator")
-  createdAt    DateTime  @default(now())
+  clientId          String?
+  client            Client?              @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  dossiers          Dossier[]            @relation("Assignee")
+  activities        Activity[]
+  tasks             Task[]               @relation("TaskAssignee")
+  tasksCreated      Task[]               @relation("TaskCreator")
+  createdAt         DateTime             @default(now())
 }
 
 model Client {
-  id                  String    @id @default(cuid())
-  type                String    @default("COMPANY") // COMPANY | INDIVIDUAL
-  name                String
-  siren               String?
-  siret               String?
-  vatNumber           String?
-  nafCode             String?
-  legalForm           String?
-  headcount           String?
-  email               String?
-  phone               String?
-  address             String?
-  postalCode          String?
-  city                String?
-  country             String    @default("FR")
-  tags                String    @default("") // ancien format texte, migré vers tagList
-  tagList             Tag[]
-  ownerId             String?
-  owner               User?     @relation("ClientOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-  events              Event[]
-  notes               String?
-  contacts            Contact[]
-  dossiers            Dossier[]
-  quotes              Quote[]
-  users               User[]
-  assignments         QuestionnaireAssignment[]
-  tasks               Task[]
-  signatures          SignatureRequest[]
-  galleries           Gallery[]
-  invoices            Invoice[]
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  id          String                    @id @default(cuid())
+  type        String                    @default("COMPANY") // COMPANY | INDIVIDUAL
+  name        String
+  siren       String?
+  siret       String?
+  vatNumber   String?
+  nafCode     String?
+  legalForm   String?
+  headcount   String?
+  email       String?
+  phone       String?
+  address     String?
+  postalCode  String?
+  city        String?
+  country     String                    @default("FR")
+  tags        String                    @default("") // ancien format texte, migré vers tagList
+  tagList     Tag[]
+  ownerId     String?
+  owner       User?                     @relation("ClientOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  events      Event[]
+  notes       String?
+  contacts    Contact[]
+  dossiers    Dossier[]
+  quotes      Quote[]
+  users       User[]
+  assignments QuestionnaireAssignment[]
+  tasks       Task[]
+  signatures  SignatureRequest[]
+  galleries   Gallery[]
+  invoices    Invoice[]
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
 }
 
 model Contact {
@@ -92,56 +92,58 @@ model Contact {
 
 // Prestation événementielle (mariage, anniversaire, soirée d'entreprise…)
 model Dossier {
-  id          String     @id @default(cuid())
-  reference   String     @unique
-  title       String
-  description String?
-  status      String     @default("DEMANDE") // DEMANDE | DEVIS_ENVOYE | OPTION | CONFIRME | REALISE | CLOTURE | PERDU
-  priority    String     @default("NORMALE") // BASSE | NORMALE | HAUTE
-  dueDate     DateTime?
-  amount      Float?
-  eventType   String     @default("MARIAGE") // MARIAGE | ANNIVERSAIRE | ENTREPRISE | BAPTEME | GALA | CONCERT | SOIREE | AUTRE
-  services    String     @default("")        // liste séparée par des virgules : DJ,SONO,LUMIERE,PHOTO,VIDEO,PHOTOBOOTH,ANIMATION
-  eventStart  DateTime?  // début de la prestation (heure de Paris convertie en UTC)
-  eventEnd    DateTime?
-  setupTime   String?    // heure d'installation, ex. « 16:00 »
-  venueName   String?
-  venueAddress String?
-  venueCity   String?
-  venueContact String?   // contact sur place / traiteur / coordinatrice
-  guests      Int?
-  source      String?    // origine du contact : site, Instagram, bouche à oreille…
-  lostReason  String?
-  depositPercent Float   @default(30)
+  id             String                    @id @default(cuid())
+  reference      String                    @unique
+  title          String
+  description    String?
+  status         String                    @default("DEMANDE") // DEMANDE | DEVIS_ENVOYE | OPTION | CONFIRME | REALISE | CLOTURE | PERDU
+  priority       String                    @default("NORMALE") // BASSE | NORMALE | HAUTE
+  dueDate        DateTime?
+  amount         Float?
+  eventType      String                    @default("MARIAGE") // MARIAGE | ANNIVERSAIRE | ENTREPRISE | BAPTEME | GALA | CONCERT | SOIREE | AUTRE
+  services       String                    @default("") // liste séparée par des virgules : DJ,SONO,LUMIERE,PHOTO,VIDEO,PHOTOBOOTH,ANIMATION
+  eventStart     DateTime? // début de la prestation (heure de Paris convertie en UTC)
+  eventEnd       DateTime?
+  setupTime      String? // heure d'installation, ex. « 16:00 »
+  venueName      String?
+  venueAddress   String?
+  venueCity      String?
+  venueContact   String? // contact sur place / traiteur / coordinatrice
+  guests         Int?
+  source         String? // origine du contact : site, Instagram, bouche à oreille…
+  lostReason     String?
+  depositPercent Float                     @default(30)
   // location de matériel sans technicien
-  cautionAmount Float?
-  cautionStatus String  @default("") // « » | A_RECEVOIR | RECUE | RESTITUEE | RETENUE
-  cautionNote   String?
-  checkout      String?  // JSON : état des lieux de départ { at, by, items: [{ id, qty, ok }], notes }
-  prepList      String?  // JSON : liste de préparation du matériel { createdAt, by, items: [{ id, name, category, qty, done, doneBy, doneAt }] }
-  checkin       String?  // JSON : état des lieux de retour { at, by, items: [{ id, qty, returned, damaged, note }], notes, damages }
-  equipment   DossierEquipment[]
-  musicPlan   MusicPlan?
-  entityId    String?  // qui facture (entité de facturation)
-  shared      Boolean  @default(false) // prestation en commun : finances visibles par tous les associés
+  cautionAmount  Float?
+  cautionStatus  String                    @default("") // « » | A_RECEVOIR | RECUE | RESTITUEE | RETENUE
+  cautionNote    String?
+  checkout       String? // JSON : état des lieux de départ { at, by, items: [{ id, qty, ok }], notes }
+  techState      String? // JSON : assistant technique (configuration sono, branchements, réglages, plan lumière)
+  techSavedAt    DateTime?
+  prepList       String? // JSON : liste de préparation du matériel { createdAt, by, items: [{ id, name, category, qty, done, doneBy, doneAt }] }
+  checkin        String? // JSON : état des lieux de retour { at, by, items: [{ id, qty, returned, damaged, note }], notes, damages }
+  equipment      DossierEquipment[]
+  musicPlan      MusicPlan?
+  entityId       String? // qui facture (entité de facturation)
+  shared         Boolean                   @default(false) // prestation en commun : finances visibles par tous les associés
   optionRequests OptionRequest[]
-  payments    Payment[]
-  galleries   Gallery[]
-  invoices    Invoice[]
-  emails      EmailLog[]
+  payments       Payment[]
+  galleries      Gallery[]
+  invoices       Invoice[]
+  emails         EmailLog[]
   automationRuns AutomationRun[]
-  clientId    String
-  client      Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  assigneeId  String?
-  assignee    User?      @relation("Assignee", fields: [assigneeId], references: [id], onDelete: SetNull)
-  activities  Activity[]
-  quotes      Quote[]
-  assignments QuestionnaireAssignment[]
-  tasks       Task[]
-  events      Event[]
-  signatures  SignatureRequest[]
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  clientId       String
+  client         Client                    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  assigneeId     String?
+  assignee       User?                     @relation("Assignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  activities     Activity[]
+  quotes         Quote[]
+  assignments    QuestionnaireAssignment[]
+  tasks          Task[]
+  events         Event[]
+  signatures     SignatureRequest[]
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
 
   @@index([status, eventStart])
   @@index([eventStart])
@@ -163,45 +165,45 @@ model Activity {
 }
 
 model Quote {
-  id               String   @id @default(cuid())
-  clientId         String
-  client           Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  dossierId        String?
-  dossier          Dossier? @relation(fields: [dossierId], references: [id], onDelete: SetNull)
-  label            String
-  number           String?  @unique // numéro interne DEV-2026-0001
-  token            String?  @unique // lien public de consultation
-  lines            String   // JSON : [{label, quantity, unitPrice, vatRate, unit, description?}]
-  totalHT          Float
-  totalTTC         Float
-  discount         Float    @default(0) // remise HT
-  depositPercent   Float    @default(30)
-  notes            String?  // conditions particulières
-  sentAt           DateTime?
-  viewedAt         DateTime?
-  answeredAt       DateTime?
-  status           String   @default("BROUILLON") // BROUILLON | ENVOYE | ACCEPTE | REFUSE | EXPIRE
-  signatures       SignatureRequest[]
-  invoices         Invoice[]
-  issuedAt         DateTime @default(now())
-  validUntil       DateTime
-  createdAt        DateTime @default(now())
+  id             String             @id @default(cuid())
+  clientId       String
+  client         Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  dossierId      String?
+  dossier        Dossier?           @relation(fields: [dossierId], references: [id], onDelete: SetNull)
+  label          String
+  number         String?            @unique // numéro interne DEV-2026-0001
+  token          String?            @unique // lien public de consultation
+  lines          String // JSON : [{label, quantity, unitPrice, vatRate, unit, description?}]
+  totalHT        Float
+  totalTTC       Float
+  discount       Float              @default(0) // remise HT
+  depositPercent Float              @default(30)
+  notes          String? // conditions particulières
+  sentAt         DateTime?
+  viewedAt       DateTime?
+  answeredAt     DateTime?
+  status         String             @default("BROUILLON") // BROUILLON | ENVOYE | ACCEPTE | REFUSE | EXPIRE
+  signatures     SignatureRequest[]
+  invoices       Invoice[]
+  issuedAt       DateTime           @default(now())
+  validUntil     DateTime
+  createdAt      DateTime           @default(now())
+  entityId       String? // entité qui émet le devis
 
   @@index([dossierId])
   @@index([clientId])
   @@index([status, issuedAt])
-  entityId         String?  // entité qui émet le devis
 }
 
 model Questionnaire {
-  id          String   @id @default(cuid())
+  id          String                    @id @default(cuid())
   title       String
   description String?
-  fields      String   // JSON : [{id, type, label, required, options?, help?}]
-  archived    Boolean  @default(false)
+  fields      String // JSON : [{id, type, label, required, options?, help?}]
+  archived    Boolean                   @default(false)
   assignments QuestionnaireAssignment[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
 }
 
 model QuestionnaireAssignment {
@@ -214,7 +216,7 @@ model QuestionnaireAssignment {
   dossierId       String?
   dossier         Dossier?      @relation(fields: [dossierId], references: [id], onDelete: SetNull)
   status          String        @default("ENVOYE") // ENVOYE | COMPLETE
-  answers         String?       // JSON : { fieldId: value }
+  answers         String? // JSON : { fieldId: value }
   submittedAt     DateTime?
   createdAt       DateTime      @default(now())
 
@@ -226,7 +228,7 @@ model Task {
   id          String    @id @default(cuid())
   title       String
   description String?
-  type        String    @default("TACHE")   // TACHE | APPEL | EMAIL | RDV | RELANCE
+  type        String    @default("TACHE") // TACHE | APPEL | EMAIL | RDV | RELANCE
   status      String    @default("A_FAIRE") // A_FAIRE | EN_COURS | BLOQUE | FAIT
   priority    String    @default("NORMALE") // BASSE | NORMALE | HAUTE | URGENTE
   dueDate     DateTime?
@@ -244,7 +246,6 @@ model Task {
 
   @@index([assigneeId, status])
   @@index([dueDate])
-
   @@index([dossierId])
 }
 
@@ -266,7 +267,7 @@ model Notification {
   id        String    @id @default(cuid())
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type      String    // TASK | MENTION | MESSAGE | EVENT | QUESTIONNAIRE | SYSTEM
+  type      String // TASK | MENTION | MESSAGE | EVENT | QUESTIONNAIRE | SYSTEM
   title     String
   body      String?
   link      String?
@@ -319,7 +320,7 @@ model Event {
   allDay        Boolean         @default(false)
   location      String?
   description   String?
-  report        String?         // compte-rendu
+  report        String? // compte-rendu
   clientId      String?
   client        Client?         @relation(fields: [clientId], references: [id], onDelete: Cascade)
   dossierId     String?
@@ -332,7 +333,6 @@ model Event {
   updatedAt     DateTime        @updatedAt
 
   @@index([start])
-
   @@index([dossierId])
 }
 
@@ -347,73 +347,73 @@ model EventAttendee {
 
 // Automatisations : quand un dossier passe à un statut -> actions (tâches, notifications, questionnaire, message)
 model AutomationRule {
-  id        String   @id @default(cuid())
-  name      String
-  active    Boolean  @default(true)
-  trigger   String   @default("STATUS") // STATUS | EVENT_OFFSET | QUOTE_NO_REPLY | PAYMENT_LATE | GALLERY_PUBLISHED | CONTRACT_SIGNED
-  toStatus  String   @default("")       // statut qui déclenche (trigger STATUS)
-  offsetDays Int     @default(0)        // EVENT_OFFSET : -30 = J-30, 2 = J+2 ; QUOTE_NO_REPLY / PAYMENT_LATE : nombre de jours
-  onlyStatuses String @default("")      // pour les règles planifiées : statuts concernés (vide = confirmés et réalisés)
-  eventTypes String  @default("")       // filtre facultatif par type d'événement
-  actions   String   // JSON : liste d'actions
-  runs      AutomationRun[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String          @id @default(cuid())
+  name         String
+  active       Boolean         @default(true)
+  trigger      String          @default("STATUS") // STATUS | EVENT_OFFSET | QUOTE_NO_REPLY | PAYMENT_LATE | GALLERY_PUBLISHED | CONTRACT_SIGNED
+  toStatus     String          @default("") // statut qui déclenche (trigger STATUS)
+  offsetDays   Int             @default(0) // EVENT_OFFSET : -30 = J-30, 2 = J+2 ; QUOTE_NO_REPLY / PAYMENT_LATE : nombre de jours
+  onlyStatuses String          @default("") // pour les règles planifiées : statuts concernés (vide = confirmés et réalisés)
+  eventTypes   String          @default("") // filtre facultatif par type d'événement
+  actions      String // JSON : liste d'actions
+  runs         AutomationRun[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
 }
 
 // Signature électronique simple (eIDAS) : un document, un ou plusieurs signataires
 model SignatureRequest {
-  id            String            @id @default(cuid())
-  title         String
-  message       String?
-  status        String            @default("EN_ATTENTE") // EN_ATTENTE | SIGNE | REFUSE | ANNULE
-  clientId      String
-  client        Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  dossierId     String?
-  dossier       Dossier?          @relation(fields: [dossierId], references: [id], onDelete: SetNull)
-  quoteId       String?
-  quote         Quote?            @relation(fields: [quoteId], references: [id], onDelete: SetNull)
-  createdById   String?
-  createdBy     User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  fileName      String
-  original      Bytes             // PDF d'origine
-  originalHash  String            // SHA-256 du PDF d'origine
-  signedPdf     Bytes?            // PDF final signé + dossier de preuve
-  signedHash    String?
-  winOnSign     Boolean           @default(false) // passer la prestation à « Confirmée » une fois signé
-  kind          String            @default("DOCUMENT") // DOCUMENT | DEVIS | CONTRAT
-  templateId    String?
-  expiresAt     DateTime
-  completedAt   DateTime?
-  signers       SignatureSigner[]
-  createdAt     DateTime          @default(now())
+  id           String            @id @default(cuid())
+  title        String
+  message      String?
+  status       String            @default("EN_ATTENTE") // EN_ATTENTE | SIGNE | REFUSE | ANNULE
+  clientId     String
+  client       Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  dossierId    String?
+  dossier      Dossier?          @relation(fields: [dossierId], references: [id], onDelete: SetNull)
+  quoteId      String?
+  quote        Quote?            @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  createdById  String?
+  createdBy    User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  fileName     String
+  original     Bytes // PDF d'origine
+  originalHash String // SHA-256 du PDF d'origine
+  signedPdf    Bytes? // PDF final signé + dossier de preuve
+  signedHash   String?
+  winOnSign    Boolean           @default(false) // passer la prestation à « Confirmée » une fois signé
+  kind         String            @default("DOCUMENT") // DOCUMENT | DEVIS | CONTRAT
+  templateId   String?
+  expiresAt    DateTime
+  completedAt  DateTime?
+  signers      SignatureSigner[]
+  createdAt    DateTime          @default(now())
 
   @@index([dossierId])
 }
 
 model SignatureSigner {
-  id             String           @id @default(cuid())
-  requestId      String
-  request        SignatureRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  name           String
-  email          String?
-  token          String           @unique
-  status         String           @default("EN_ATTENTE") // EN_ATTENTE | SIGNE | REFUSE
-  viewedAt       DateTime?
-  signedAt       DateTime?
-  signatureImage String?          // image PNG (data URL) du tracé
-  ip             String?
-  userAgent      String?
-  declineReason  String?
-  sentAt         DateTime?        // dernier envoi du lien par e-mail
-  otpHash        String?          // code de vérification à usage unique (empreinte, jamais en clair)
-  otpExpiresAt   DateTime?
-  otpAttempts    Int              @default(0)
-  otpSentAt      DateTime?
-  otpVerifiedAt  DateTime?        // identité confirmée par le code reçu sur son e-mail
-  otpUnavailableAt DateTime?      // le code n'a pas pu être envoyé (messagerie en panne) : signature par lien seul
-  docHash        String?          // empreinte SHA-256 du document au moment de la signature
-  copySentAt     DateTime?        // copie du document signé envoyée au signataire
+  id               String           @id @default(cuid())
+  requestId        String
+  request          SignatureRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  name             String
+  email            String?
+  token            String           @unique
+  status           String           @default("EN_ATTENTE") // EN_ATTENTE | SIGNE | REFUSE
+  viewedAt         DateTime?
+  signedAt         DateTime?
+  signatureImage   String? // image PNG (data URL) du tracé
+  ip               String?
+  userAgent        String?
+  declineReason    String?
+  sentAt           DateTime? // dernier envoi du lien par e-mail
+  otpHash          String? // code de vérification à usage unique (empreinte, jamais en clair)
+  otpExpiresAt     DateTime?
+  otpAttempts      Int              @default(0)
+  otpSentAt        DateTime?
+  otpVerifiedAt    DateTime? // identité confirmée par le code reçu sur son e-mail
+  otpUnavailableAt DateTime? // le code n'a pas pu être envoyé (messagerie en panne) : signature par lien seul
+  docHash          String? // empreinte SHA-256 du document au moment de la signature
+  copySentAt       DateTime? // copie du document signé envoyée au signataire
 }
 
 // Une exécution d'une règle planifiée pour une prestation (évite les doublons)
@@ -431,29 +431,29 @@ model AutomationRun {
 
 // Catalogue : forfaits et options proposés dans les devis
 model CatalogItem {
-  id          String   @id @default(cuid())
-  category    String   @default("DJ") // DJ | SONO | LUMIERE | PHOTO | VIDEO | PHOTOBOOTH | DEPLACEMENT | OPTION | PACK
-  label       String
-  description String?
-  unit        String   @default("forfait")
-  unitPrice   Float
-  vatRate     Float    @default(20)
-  active      Boolean  @default(true)
-  clientOption Boolean @default(false) // proposé en option dans l'espace organisation du client
-  position    Int      @default(0)
-  createdAt   DateTime @default(now())
+  id           String   @id @default(cuid())
+  category     String   @default("DJ") // DJ | SONO | LUMIERE | PHOTO | VIDEO | PHOTOBOOTH | DEPLACEMENT | OPTION | PACK
+  label        String
+  description  String?
+  unit         String   @default("forfait")
+  unitPrice    Float
+  vatRate      Float    @default(20)
+  active       Boolean  @default(true)
+  clientOption Boolean  @default(false) // proposé en option dans l'espace organisation du client
+  position     Int      @default(0)
+  createdAt    DateTime @default(now())
 }
 
 // Modèles de contrats (texte avec variables {{…}})
 model ContractTemplate {
-  id        String   @id @default(cuid())
-  name      String
-  body      String
-  services  String   @default("") // services auxquels le modèle s'applique (suggestion)
-  attachQuote Boolean @default(true) // joindre le devis accepté en annexe
-  archived  Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String   @id @default(cuid())
+  name        String
+  body        String
+  services    String   @default("") // services auxquels le modèle s'applique (suggestion)
+  attachQuote Boolean  @default(true) // joindre le devis accepté en annexe
+  archived    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 // Modèles d'e-mails (utilisés à la main et par les automatisations)
@@ -477,7 +477,7 @@ model EmailLog {
   body      String
   status    String   @default("ENVOYE") // ENVOYE | SIMULE | ERREUR
   error     String?
-  bulkId    String?  // envoi groupé d'origine
+  bulkId    String? // envoi groupé d'origine
   createdAt DateTime @default(now())
 
   @@index([dossierId])
@@ -489,7 +489,7 @@ model BulkEmail {
   id          String   @id @default(cuid())
   subject     String
   body        String
-  filters     String   // JSON : période, types, statuts
+  filters     String // JSON : période, types, statuts
   recipients  Int      @default(0)
   sent        Int      @default(0)
   failed      Int      @default(0)
@@ -500,22 +500,22 @@ model BulkEmail {
 
 // Échéancier : acompte, solde…
 model Payment {
-  id        String    @id @default(cuid())
-  dossierId String?
-  dossier   Dossier?  @relation(fields: [dossierId], references: [id], onDelete: Cascade)
-  clientId  String?   // encaissement hors prestation
-  label     String
-  amount    Float
-  dueDate   DateTime?
-  paidAt    DateTime?
-  method    String?   // virement, chèque, espèces, CB…
-  token     String?   // lien de paiement en ligne (aléatoire, 144 bits)
+  id              String    @id @default(cuid())
+  dossierId       String?
+  dossier         Dossier?  @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  clientId        String? // encaissement hors prestation
+  label           String
+  amount          Float
+  dueDate         DateTime?
+  paidAt          DateTime?
+  method          String? // virement, chèque, espèces, CB…
+  token           String? // lien de paiement en ligne (aléatoire, 144 bits)
   stripeSessionId String?
-  paidOnline Boolean  @default(false)
-  invoiceId String?
-  invoice   Invoice?  @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
-  giftCardId String?  // vente d'un bon cadeau
-  createdAt DateTime  @default(now())
+  paidOnline      Boolean   @default(false)
+  invoiceId       String?
+  invoice         Invoice?  @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  giftCardId      String? // vente d'un bon cadeau
+  createdAt       DateTime  @default(now())
 
   @@index([giftCardId])
   @@index([dueDate])
@@ -526,26 +526,32 @@ model Payment {
 
 // Parc matériel (sono, lumière, photo) et réservation par prestation
 model Equipment {
-  id        String   @id @default(cuid())
-  name      String
-  brand     String?  // marque (et modèle)
-  category  String   @default("SONO") // SONO | LUMIERE | DJ | PHOTO | VIDEO | STRUCTURE | AUTRE
+  id               String             @id @default(cuid())
+  name             String
+  brand            String? // marque (et modèle)
+  category         String             @default("SONO") // SONO | LUMIERE | DJ | PHOTO | VIDEO | STRUCTURE | AUTRE
   // proposition automatique : prestations cochées qui l'utilisent, types d'événement (vide = tous),
   // quantité de base, +1 par tranche de N invités, plafond
-  autoServices  String @default("")
-  autoTypes     String @default("")
-  autoBase      Int    @default(0)
-  autoPerGuests Int?
-  autoMax       Int?
-  autoKeywords  String @default("") // mots des lignes de devis qui déclenchent la proposition (ex. « fumée »)
-  quantity  Int      @default(1)
-  outOfService Int   @default(0) // unités en réparation / indisponibles
-  dailyRate    Float?  // tarif de location à la journée (HT)
+  autoServices     String             @default("")
+  autoTypes        String             @default("")
+  autoBase         Int                @default(0)
+  autoPerGuests    Int?
+  autoMax          Int?
+  autoKeywords     String             @default("") // mots des lignes de devis qui déclenchent la proposition (ex. « fumée »)
+  quantity         Int                @default(1)
+  outOfService     Int                @default(0) // unités en réparation / indisponibles
+  dailyRate        Float? // tarif de location à la journée (HT)
   replacementValue Float? // valeur de remplacement (casse, perte)
-  notes     String?
-  active    Boolean  @default(true)
-  bookings  DossierEquipment[]
-  createdAt DateTime @default(now())
+  notes            String?
+  active           Boolean            @default(true)
+  // assistant technique sono & lumière : TOP | SUB | PAR | WASH | LYRE | PIX | FUM (vide = non utilisé)
+  techRole         String?
+  techCapacity     Int? // personnes couvertes (une paire de têtes, ou un caisson)
+  techWatts        Int? // consommation par appareil
+  techDmx          Int? // canaux DMX par appareil
+  techUnits        Int? // appareils par lot (ex. 6 PAR dans une valise)
+  bookings         DossierEquipment[]
+  createdAt        DateTime           @default(now())
 }
 
 model DossierEquipment {
@@ -556,35 +562,34 @@ model DossierEquipment {
   quantity    Int       @default(1)
 
   @@id([dossierId, equipmentId])
-
   @@index([equipmentId])
 }
 
 // Galeries photo et transferts de fichiers
 model Gallery {
-  id            String    @id @default(cuid())
-  kind          String    @default("GALERIE") // GALERIE | TRANSFERT
-  title         String
-  message       String?
-  token         String    @unique
-  password      String?   // code d'accès (facultatif)
-  status        String    @default("BROUILLON") // BROUILLON | PUBLIEE | ARCHIVEE
-  clientId      String?
-  client        Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
-  dossierId     String?
-  dossier       Dossier?  @relation(fields: [dossierId], references: [id], onDelete: SetNull)
-  allowDownload Boolean   @default(true)
-  allowFavorites Boolean  @default(true)
-  externalUrl   String?   // galerie hébergée ailleurs (Jingoo…)
-  externalCode  String?
-  coverId       String?
-  expiresAt     DateTime?
-  publishedAt   DateTime?
-  views         Int       @default(0)
-  downloads     Int       @default(0)
-  files         GalleryFile[]
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id             String        @id @default(cuid())
+  kind           String        @default("GALERIE") // GALERIE | TRANSFERT
+  title          String
+  message        String?
+  token          String        @unique
+  password       String? // code d'accès (facultatif)
+  status         String        @default("BROUILLON") // BROUILLON | PUBLIEE | ARCHIVEE
+  clientId       String?
+  client         Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  dossierId      String?
+  dossier        Dossier?      @relation(fields: [dossierId], references: [id], onDelete: SetNull)
+  allowDownload  Boolean       @default(true)
+  allowFavorites Boolean       @default(true)
+  externalUrl    String? // galerie hébergée ailleurs (Jingoo…)
+  externalCode   String?
+  coverId        String?
+  expiresAt      DateTime?
+  publishedAt    DateTime?
+  views          Int           @default(0)
+  downloads      Int           @default(0)
+  files          GalleryFile[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   @@index([dossierId])
 }
@@ -596,8 +601,8 @@ model GalleryFile {
   name      String
   mime      String
   size      Int
-  url       String   // fichier d'origine
-  thumbUrl  String?  // miniature (photos)
+  url       String // fichier d'origine
+  thumbUrl  String? // miniature (photos)
   width     Int?
   height    Int?
   favorite  Boolean  @default(false) // sélection du client
@@ -609,75 +614,74 @@ model GalleryFile {
 
 // Factures (numérotation continue attribuée à l'émission ; une facture émise n'est plus modifiable : on fait un avoir)
 model Invoice {
-  id          String    @id @default(cuid())
-  number      String?   @unique // FA-2026-0001, attribué à l'émission
-  kind        String    @default("FACTURE") // FACTURE | ACOMPTE | AVOIR
-  status      String    @default("BROUILLON") // BROUILLON | EMISE | PAYEE | ANNULEE
-  clientId    String
-  client      Client    @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  dossierId   String?
-  dossier     Dossier?  @relation(fields: [dossierId], references: [id], onDelete: SetNull)
-  quoteId     String?
-  quote       Quote?    @relation(fields: [quoteId], references: [id], onDelete: SetNull)
-  creditOfId  String?   // avoir : facture d'origine
-  label       String
-  lines       String    // JSON QuoteLine[]
-  discount    Float     @default(0)
-  deducted    Float     @default(0) // acomptes déjà facturés (TTC), déduits du net à payer
-  totalHT     Float
-  totalTVA    Float
-  totalTTC    Float
-  issueDate   DateTime?
-  dueDate     DateTime?
-  serviceDate DateTime? // date de la prestation (mention obligatoire)
-  notes       String?
-  seller      String?   // instantané JSON des coordonnées vendeur à l'émission
-  buyer       String?   // instantané JSON des coordonnées client à l'émission
-  einvoiceStatus String @default("") // « » | A_DEPOSER | DEPOSEE (plateforme agréée)
-  einvoiceAt  DateTime?
-  sentAt      DateTime?
-  payments    Payment[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id             String    @id @default(cuid())
+  number         String?   @unique // FA-2026-0001, attribué à l'émission
+  kind           String    @default("FACTURE") // FACTURE | ACOMPTE | AVOIR
+  status         String    @default("BROUILLON") // BROUILLON | EMISE | PAYEE | ANNULEE
+  clientId       String
+  client         Client    @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  dossierId      String?
+  dossier        Dossier?  @relation(fields: [dossierId], references: [id], onDelete: SetNull)
+  quoteId        String?
+  quote          Quote?    @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  creditOfId     String? // avoir : facture d'origine
+  label          String
+  lines          String // JSON QuoteLine[]
+  discount       Float     @default(0)
+  deducted       Float     @default(0) // acomptes déjà facturés (TTC), déduits du net à payer
+  totalHT        Float
+  totalTVA       Float
+  totalTTC       Float
+  issueDate      DateTime?
+  dueDate        DateTime?
+  serviceDate    DateTime? // date de la prestation (mention obligatoire)
+  notes          String?
+  seller         String? // instantané JSON des coordonnées vendeur à l'émission
+  buyer          String? // instantané JSON des coordonnées client à l'émission
+  einvoiceStatus String    @default("") // « » | A_DEPOSER | DEPOSEE (plateforme agréée)
+  einvoiceAt     DateTime?
+  sentAt         DateTime?
+  payments       Payment[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  entityId       String? // entité qui émet la facture
 
   @@index([issueDate])
-
   @@index([dossierId])
   @@index([clientId])
-  entityId    String?   // entité qui émet la facture
 }
 
 // Dépenses (pré-comptabilité, justificatifs)
 model Expense {
-  id        String   @id @default(cuid())
-  date      DateTime
-  supplier  String
-  label     String
-  category  String   @default("MATERIEL") // MATERIEL | DEPLACEMENT | LOGICIEL | MUSIQUE | COMMUNICATION | SOUS_TRAITANCE | ASSURANCE | BANQUE | AUTRE
-  amountTTC Float
-  vat       Float    @default(0)
-  method    String?
+  id         String   @id @default(cuid())
+  date       DateTime
+  supplier   String
+  label      String
+  category   String   @default("MATERIEL") // MATERIEL | DEPLACEMENT | LOGICIEL | MUSIQUE | COMMUNICATION | SOUS_TRAITANCE | ASSURANCE | BANQUE | AUTRE
+  amountTTC  Float
+  vat        Float    @default(0)
+  method     String?
   receiptUrl String?
-  dossierId String?
-  createdAt DateTime @default(now())
+  dossierId  String?
+  createdAt  DateTime @default(now())
+  entityId   String?
 
   @@index([date])
-  entityId  String?
 }
 
 // Déclarations de chiffre d'affaires URSSAF (micro-entreprise)
 model UrssafDeclaration {
-  id          String    @id @default(cuid())
-  period      String    // 2026-11 (mensuelle) ou 2026-T4 (trimestrielle), une par entité
-  turnover    Float     // CA encaissé déclaré
-  contributions Float   // cotisations sociales calculées
-  cfp         Float     @default(0)
-  incomeTax   Float     @default(0) // versement libératoire
-  declaredAt  DateTime?
-  paidAt      DateTime?
-  reference   String?
-  createdAt   DateTime  @default(now())
-  entityId    String?
+  id            String    @id @default(cuid())
+  period        String // 2026-11 (mensuelle) ou 2026-T4 (trimestrielle), une par entité
+  turnover      Float // CA encaissé déclaré
+  contributions Float // cotisations sociales calculées
+  cfp           Float     @default(0)
+  incomeTax     Float     @default(0) // versement libératoire
+  declaredAt    DateTime?
+  paidAt        DateTime?
+  reference     String?
+  createdAt     DateTime  @default(now())
+  entityId      String?
 
   @@index([period, entityId])
 }
@@ -707,42 +711,42 @@ model LoginEvent {
 
 // Planning musical partagé avec le client (playlist Spotify, moments clés, à passer / à éviter)
 model MusicPlan {
-  id            String   @id @default(cuid())
-  dossierId     String   @unique
-  dossier       Dossier  @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  id            String    @id @default(cuid())
+  dossierId     String    @unique
+  dossier       Dossier   @relation(fields: [dossierId], references: [id], onDelete: Cascade)
   playlistUrl   String?
-  moments       String   @default("[]") // JSON [{ id, label, time, song, note }]
-  mustPlay      String   @default("[]") // JSON [{ id, title, artist, url }]
-  doNotPlay     String   @default("[]")
+  moments       String    @default("[]") // JSON [{ id, label, time, song, note }]
+  mustPlay      String    @default("[]") // JSON [{ id, title, artist, url }]
+  doNotPlay     String    @default("[]")
   notes         String?
-  clientCanEdit Boolean  @default(true)
-  token         String?  // lien de l'espace organisation envoyé au client
-  info          String   @default("{}") // JSON : infos pratiques (contacts, accès, horaires…)
-  deadlineDays  Int      @default(7) // modifiable par le client jusqu'à J-x
-  forceOpen     Boolean  @default(false) // rouvert par l'équipe après la date limite
+  clientCanEdit Boolean   @default(true)
+  token         String? // lien de l'espace organisation envoyé au client
+  info          String    @default("{}") // JSON : infos pratiques (contacts, accès, horaires…)
+  deadlineDays  Int       @default(7) // modifiable par le client jusqu'à J-x
+  forceOpen     Boolean   @default(false) // rouvert par l'équipe après la date limite
   sentAt        DateTime?
   clientSavedAt DateTime?
   updatedBy     String?
-  updatedAt     DateTime @updatedAt
+  updatedAt     DateTime  @updatedAt
 
   @@index([token])
 }
 
 // Option demandée par le client depuis son espace organisation
 model OptionRequest {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   dossierId     String
-  dossier       Dossier  @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  dossier       Dossier   @relation(fields: [dossierId], references: [id], onDelete: Cascade)
   catalogItemId String?
   label         String
-  unitPrice     Float    @default(0)
-  vatRate       Float    @default(20)
-  unit          String   @default("forfait")
-  quantity      Float    @default(1)
+  unitPrice     Float     @default(0)
+  vatRate       Float     @default(20)
+  unit          String    @default("forfait")
+  quantity      Float     @default(1)
   note          String?
-  status        String   @default("DEMANDE") // DEMANDE | ACCEPTEE | REFUSEE
+  status        String    @default("DEMANDE") // DEMANDE | ACCEPTEE | REFUSEE
   quoteId       String?
-  createdAt     DateTime @default(now())
+  createdAt     DateTime  @default(now())
   answeredAt    DateTime?
 
   @@index([dossierId])
@@ -750,12 +754,12 @@ model OptionRequest {
 
 // Bourse d'équipe : une demande (prestation, rendez-vous, renfort) proposée à l'équipe, chacun répond s'il est dispo
 model TeamRequest {
-  id          String      @id @default(cuid())
+  id          String         @id @default(cuid())
   createdById String
-  kind        String      @default("PRESTA") // PRESTA | RDV | RENFORT
+  kind        String         @default("PRESTA") // PRESTA | RDV | RENFORT
   title       String
-  eventType   String      @default("AUTRE")
-  date        String?     // AAAA-MM-JJ
+  eventType   String         @default("AUTRE")
+  date        String? // AAAA-MM-JJ
   startTime   String?
   endTime     String?
   venue       String?
@@ -764,17 +768,17 @@ model TeamRequest {
   clientPhone String?
   clientEmail String?
   guests      Int?
-  services    String      @default("")
+  services    String         @default("")
   budget      Float?
   notes       String?
-  dossierId   String?     // prestation liée (renfort) ou créée à partir de la demande
-  status      String      @default("OUVERTE") // OUVERTE | ATTRIBUEE | CONVERTIE | ANNULEE
+  dossierId   String? // prestation liée (renfort) ou créée à partir de la demande
+  status      String         @default("OUVERTE") // OUVERTE | ATTRIBUEE | CONVERTIE | ANNULEE
   assigneeId  String?
-  helperId    String?     // renfort extérieur retenu (sans compte)
+  helperId    String? // renfort extérieur retenu (sans compte)
   replies     TeamReply[]
   invites     HelperInvite[]
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
 
   @@index([status, createdAt])
 }
@@ -784,7 +788,7 @@ model TeamReply {
   requestId String
   request   TeamRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
   userId    String
-  answer    String      // DISPO | PAS_DISPO | PEUT_ETRE
+  answer    String // DISPO | PAS_DISPO | PEUT_ETRE
   comment   String?
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
@@ -812,7 +816,7 @@ model HelperInvite {
   helperId   String
   helper     Helper      @relation(fields: [helperId], references: [id], onDelete: Cascade)
   token      String
-  answer     String?     // DISPO | PAS_DISPO | PEUT_ETRE
+  answer     String? // DISPO | PAS_DISPO | PEUT_ETRE
   comment    String?
   answeredAt DateTime?
   viewedAt   DateTime?
@@ -826,13 +830,13 @@ model HelperInvite {
 model GearRequest {
   id              String    @id @default(cuid())
   requesterId     String
-  dossierId       String?   // prestation concernée (sinon : prêt pour un usage du membre)
+  dossierId       String? // prestation concernée (sinon : prêt pour un usage du membre)
   purpose         String?
   startDate       String
   startTime       String    @default("10:00")
   endDate         String
   endTime         String    @default("18:00")
-  items           String    // JSON [{ id, qty }]
+  items           String // JSON [{ id, qty }]
   notes           String?
   status          String    @default("DEMANDE") // DEMANDE | ACCEPTEE | REFUSEE
   answer          String?
@@ -851,12 +855,12 @@ model InvestItem {
   category    String        @default("SONO")
   quantity    Int           @default(1)
   priority    String        @default("BIENTOT") // URGENT | BIENTOT | PLUS_TARD
-  status      String        @default("IDEE")    // IDEE | A_COMMANDER | COMMANDE | RECU | ABANDON
+  status      String        @default("IDEE") // IDEE | A_COMMANDER | COMMANDE | RECU | ABANDON
   reason      String?
   orderedAt   DateTime?
   receivedAt  DateTime?
-  paidPrice   Float?        // prix unitaire réellement payé (TTC)
-  shop        String?       // boutique retenue
+  paidPrice   Float? // prix unitaire réellement payé (TTC)
+  shop        String? // boutique retenue
   equipmentId String?
   createdById String?
   offers      InvestOffer[]
@@ -872,7 +876,7 @@ model InvestOffer {
   item      InvestItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
   shop      String
   url       String?
-  price     Float      // prix unitaire TTC
+  price     Float // prix unitaire TTC
   used      Boolean    @default(false) // occasion
   checkedAt DateTime   @default(now())
 }
@@ -897,13 +901,13 @@ model GiftTemplate {
   title          String
   description    String?
   price          Float
-  durationMin    Int        @default(60)   // durée d'une séance, pour proposer les créneaux
-  sessions       Int        @default(1)    // nombre de séances incluses
+  durationMin    Int        @default(60) // durée d'une séance, pour proposer les créneaux
+  sessions       Int        @default(1) // nombre de séances incluses
   validityMonths Int        @default(12)
   bookingMode    String     @default("CRENEAU") // CRENEAU : choix libre dans les disponibilités | DEMANDE : dates souhaitées, confirmées par l'équipe
-  slug           String?    // adresse courte pour un lien direct : /cadeau?m=decouverte-animaux
-  family         String?    // rubrique sur la page vitrine : Animaux, Studio mobile, Lifestyle…
-  includes       String?    // ce qui est compris, une ligne par élément (affiché sur la boutique et le bon)
+  slug           String? // adresse courte pour un lien direct : /cadeau?m=decouverte-animaux
+  family         String? // rubrique sur la page vitrine : Animaux, Studio mobile, Lifestyle…
+  includes       String? // ce qui est compris, une ligne par élément (affiché sur la boutique et le bon)
   emoji          String     @default("🎁")
   color          String     @default("#1d5fd6")
   active         Boolean    @default(true)
@@ -917,11 +921,11 @@ model GiftTemplate {
 /// Bon cadeau vendu (code à saisir ou lien secret pour réserver)
 model GiftCard {
   id             String        @id @default(cuid())
-  code           String        @unique       // à recopier : CAD-XXXX-XXXX
-  token          String        @unique       // lien secret de la page du bon
+  code           String        @unique // à recopier : CAD-XXXX-XXXX
+  token          String        @unique // lien secret de la page du bon
   templateId     String?
   template       GiftTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
-  title          String        // copie du modèle au moment de l'achat
+  title          String // copie du modèle au moment de l'achat
   description    String?
   amount         Float
   durationMin    Int           @default(60)
@@ -941,7 +945,7 @@ model GiftCard {
   method         String?
   expiresAt      DateTime
   source         String        @default("SITE") // SITE | BUREAU
-  clientId       String?       // fiche client créée à la réservation
+  clientId       String? // fiche client créée à la réservation
   notes          String?
   createdAt      DateTime      @default(now())
   bookings       GiftBooking[]
@@ -957,12 +961,12 @@ model GiftBooking {
   status    String    @default("DEMANDE") // DEMANDE | CONFIRME | FAIT | ANNULE
   start     DateTime?
   end       DateTime?
-  wishes    String?   // dates souhaitées (mode « demande »)
+  wishes    String? // dates souhaitées (mode « demande »)
   name      String
   email     String?
   phone     String?
   message   String?
-  eventId   String?   // rendez-vous créé dans l'agenda
+  eventId   String? // rendez-vous créé dans l'agenda
   createdAt DateTime  @default(now())
 
   @@index([cardId])
