@@ -18,6 +18,7 @@ Outil de gestion tout-en-un pour prestataires événementiels (Next.js + Prisma 
 - **Agenda** synchronisé avec les prestations (abonnement Google Agenda), rendez-vous, visites techniques.
 - **Échéancier** acompte + solde, suivi des encaissements.
 - **Parc matériel** et réservation par prestation, alerte de stock insuffisant le même jour.
+- **Installation** (`/prestations/…/installation`, menu Installation) : trois formules son et lumière chiffrées d'après le catalogue et le parc libre, photos et relevé de visite, **analyse IA du lieu** (`ANTHROPIC_API_KEY`), **plan de scène et de feux** modifiable au doigt, fiche Wolfmix (groupes, adresses DMX), schéma de câblage, réglages de départ et dépannage. Logique dans `src/lib/stage/`, écrans dans `src/components/stage/`.
 - **Questionnaires de préparation** (déroulé de soirée, playlist, interdits, planning photo, satisfaction) dans l'espace client.
 - Tâches, messagerie d'équipe, notifications, droits par rôle.
 

@@ -18,6 +18,7 @@ import { INTERNAL_CLIENT, eventKind, isGearOnly } from "@/lib/presta";
 import type { Field } from "@/lib/questionnaire";
 import { assertClientVisible, assertDossierVisible, permsFor, requirePerm } from "@/lib/permissions";
 import { anonymizeClient as anonymize, deleteClientGalleries } from "@/lib/rgpd";
+import { deleteStagePhotos } from "@/lib/stage/store";
 import { notify } from "@/lib/notify";
 import { runAutomations } from "@/lib/automations";
 import { DOSSIER_STATUSES, dateTime, eur, fromParis, statusOf } from "@/lib/format";
@@ -313,6 +314,7 @@ export async function deleteDossier(id: string, back = "/prestations") {
   await requirePerm(user, "canDeleteDossiers", "supprimer des prestations");
   await assertDossierVisible(user, id);
   await db.event.deleteMany({ where: { dossierId: id, type: "PRESTATION" } });
+  await deleteStagePhotos({ dossierId: id });
   const d = await db.dossier.delete({ where: { id } });
   revalidatePath("/prestations");
   revalidatePath(`/clients/${d.clientId}`);

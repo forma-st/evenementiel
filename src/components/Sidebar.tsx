@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
@@ -13,11 +13,11 @@ export type Badges = { lateTasks: number; unreadMessages: number; unreadNotifs: 
 const EMOJI: Record<string, string> = {
   "/": "🏠", "/assistant": "✨", "/notifications": "🔔", "/messages": "💬", "/prestations": "🎉", "/agenda": "📅", "/clients": "👥",
   "/emails": "✉️", "/taches": "✅", "/devis": "📝", "/factures": "🧾", "/catalogue": "📚", "/comptabilite": "📊",
-  "/contrats": "📜", "/signatures": "✍️", "/galeries": "📸", "/materiel": "🔊", "/preparer": "📋", "/questionnaires": "🗳️", "/parametres": "⚙️", "/bons-cadeaux": "🎁", "/equipe/demandes": "🙋",
+  "/contrats": "📜", "/signatures": "✍️", "/galeries": "📸", "/materiel": "🔊", "/preparer": "📋", "/installations": "🎚️", "/questionnaires": "🗳️", "/parametres": "⚙️", "/bons-cadeaux": "🎁", "/equipe/demandes": "🙋",
 };
 const Emo = ({ href, big = false }: { href: string; big?: boolean }) => <span aria-hidden className={`shrink-0 leading-none ${big ? "text-[21px]" : "text-base"}`}>{EMOJI[href] ?? "•"}</span>;
 
-type Item = { href: string; label: string; icon: string; badge?: keyof Badges; badgeColor?: string };
+type Item = { group?: string; href: string; label: string; icon: string; badge?: keyof Badges; badgeColor?: string };
 
 export function Sidebar({ user, mail, badges: initial, show }: {
   user: { name: string; role: string; roleLabel: string };
@@ -43,26 +43,28 @@ export function Sidebar({ user, mail, badges: initial, show }: {
     return () => { clearInterval(t); window.removeEventListener("focus", onFocus); };
   }, []);
 
+  // rubriques classées par moment de travail
   const items: Item[] = [
-    { href: "/", label: "Tableau de bord", icon: "home" },
-    { href: "/assistant", label: "Assistant", icon: "search" },
-    { href: "/notifications", label: "Notifications", icon: "bell", badge: "unreadNotifs", badgeColor: "bg-link-600" },
-    ...(show.chat ? [{ href: "/messages", label: "Messages", icon: "chat", badge: "unreadMessages" as const, badgeColor: "bg-link-600" }] : []),
-    { href: "/prestations", label: "Prestations", icon: "headphones" },
-    { href: "/equipe/demandes", label: "Demandes équipe", icon: "users", badge: "teamRequests", badgeColor: "bg-amber-500" },
-    { href: "/agenda", label: "Agenda", icon: "calendar" },
-    { href: "/clients", label: "Clients", icon: "users" },
-    { href: "/emails", label: "E-mails groupés", icon: "send" },
-    { href: "/taches", label: "Tâches", icon: "check", badge: "lateTasks", badgeColor: "bg-brand-600" },
-    ...(show.quotes ? [{ href: "/devis", label: "Devis", icon: "file" }, { href: "/factures", label: "Factures", icon: "receipt" }, { href: "/catalogue", label: "Catalogue", icon: "list" }] : []),
-    ...(show.accounting ? [{ href: "/comptabilite", label: "Comptabilité", icon: "chart" }] : []),
-    ...(show.signatures ? [{ href: "/contrats", label: "Contrats", icon: "pen" }, { href: "/signatures", label: "Signatures", icon: "signature" }] : []),
-    { href: "/bons-cadeaux", label: "Bons cadeaux", icon: "gift", badge: "giftRequests", badgeColor: "bg-amber-500" },
-    { href: "/galeries", label: "Galeries", icon: "camera" },
-    { href: "/materiel", label: "Matériel", icon: "box", badge: "gearRequests", badgeColor: "bg-amber-500" },
-    { href: "/preparer", label: "Préparation", icon: "clipboard" },
-    ...(show.questionnaires ? [{ href: "/questionnaires", label: "Questionnaires", icon: "form" }] : []),
-    { href: "/parametres", label: "Paramètres", icon: "settings" },
+    { group: "Au quotidien", href: "/", label: "Tableau de bord", icon: "home" },
+    { group: "Au quotidien", href: "/prestations", label: "Prestations", icon: "headphones" },
+    { group: "Au quotidien", href: "/agenda", label: "Agenda", icon: "calendar" },
+    { group: "Au quotidien", href: "/taches", label: "Tâches", icon: "check", badge: "lateTasks", badgeColor: "bg-brand-600" },
+    { group: "Au quotidien", href: "/notifications", label: "Notifications", icon: "bell", badge: "unreadNotifs", badgeColor: "bg-link-600" },
+    { group: "Au quotidien", href: "/assistant", label: "Assistant", icon: "search" },
+    { group: "Jour J", href: "/installations", label: "Installation", icon: "layers" },
+    { group: "Jour J", href: "/materiel", label: "Matériel", icon: "box", badge: "gearRequests", badgeColor: "bg-amber-500" },
+    { group: "Jour J", href: "/preparer", label: "Préparation", icon: "clipboard" },
+    { group: "Jour J", href: "/galeries", label: "Galeries", icon: "camera" },
+    ...(show.questionnaires ? [{ group: "Jour J", href: "/questionnaires", label: "Questionnaires", icon: "form" }] : []),
+    { group: "Clients et ventes", href: "/clients", label: "Clients", icon: "users" },
+    ...(show.quotes ? [{ group: "Clients et ventes", href: "/devis", label: "Devis", icon: "file" }, { group: "Clients et ventes", href: "/factures", label: "Factures", icon: "receipt" }, { group: "Clients et ventes", href: "/catalogue", label: "Catalogue", icon: "list" }] : []),
+    ...(show.signatures ? [{ group: "Clients et ventes", href: "/contrats", label: "Contrats", icon: "pen" }, { group: "Clients et ventes", href: "/signatures", label: "Signatures", icon: "signature" }] : []),
+    { group: "Clients et ventes", href: "/emails", label: "E-mails groupés", icon: "send" },
+    { group: "Clients et ventes", href: "/bons-cadeaux", label: "Bons cadeaux", icon: "gift", badge: "giftRequests", badgeColor: "bg-amber-500" },
+    ...(show.chat ? [{ group: "Équipe et gestion", href: "/messages", label: "Messages", icon: "chat", badge: "unreadMessages" as const, badgeColor: "bg-link-600" }] : []),
+    { group: "Équipe et gestion", href: "/equipe/demandes", label: "Demandes équipe", icon: "users", badge: "teamRequests", badgeColor: "bg-amber-500" },
+    ...(show.accounting ? [{ group: "Équipe et gestion", href: "/comptabilite", label: "Comptabilité", icon: "chart" }] : []),
+    { group: "Équipe et gestion", href: "/parametres", label: "Paramètres", icon: "settings" },
   ];
   // onglets du bas sur téléphone : les rubriques du quotidien ; le reste dans « Plus »
   const tabs: (Item & { short?: string })[] = [
@@ -133,15 +135,18 @@ export function Sidebar({ user, mail, badges: initial, show }: {
             <form action="/logout" method="post"><button className="btn-secondary min-h-11 text-sm">Se déconnecter</button></form>
           </div>
           <ul className="grid grid-cols-3 gap-2">
-            {items.filter((i) => !tabs.some((t) => t.href === i.href)).map((i) => {
+            {items.filter((i) => !tabs.some((t) => t.href === i.href)).map((i, k, list) => {
               const n = i.badge ? badges[i.badge] : 0;
               return (
-                <li key={i.href}>
+                <Fragment key={i.href}>
+                {i.group !== list[k - 1]?.group && <li className="col-span-3 pt-3 text-sm font-semibold text-slate-600 first:pt-0">{i.group}</li>}
+                <li>
                   <Link href={i.href} onClick={() => setMore(false)} aria-current={active(i.href) ? "page" : undefined} className={`relative flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-center text-xs font-medium ring-1 ${active(i.href) ? "bg-brand-50 text-brand-700 ring-brand-500" : "card ring-slate-200"}`}>
                     <Emo href={i.href} big />{i.label}
                     {n > 0 && <span className="absolute top-1.5 right-1.5 rounded-full bg-rose-500 px-1.5 text-[10px] leading-4 font-semibold text-white">{n > 99 ? "99+" : n}</span>}
                   </Link>
                 </li>
+                </Fragment>
               );
             })}
             <li><Link href="/parametres/compte" onClick={() => setMore(false)} className="card relative flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-center text-xs font-medium ring-1 ring-slate-200"><span aria-hidden className="text-[21px] leading-none">👤</span>Mon compte</Link></li>
@@ -161,16 +166,19 @@ export function Sidebar({ user, mail, badges: initial, show }: {
           {wide && <><span className="flex-1 text-left">Rechercher…</span><kbd className="rounded border border-[rgba(255,255,255,.25)] px-1 text-[10px]">Ctrl K</kbd></>}
         </button>
         <nav className={`mt-3 flex flex-1 flex-col gap-1 overflow-y-auto ${wide ? "px-3" : "items-center px-2"} pb-6 [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,#000_calc(100%-28px),transparent)]`}>
-          {items.map((i) => {
+          {items.map((i, k) => {
             const n = i.badge ? badges[i.badge] : 0;
             const on = active(i.href);
             return (
-              <Link key={i.href} href={i.href} aria-label={i.label} {...hint(i.label)}
-                className={`relative flex shrink-0 items-center gap-3 rounded-2xl text-sm transition ${wide ? "px-3 py-2" : "h-10 w-10 justify-center"} ${on ? "nav-on font-medium text-white" : `text-[rgba(255,255,255,.80)] hover:bg-[rgba(255,255,255,.16)] hover:text-[#fff] ${wide ? "" : "bg-[rgba(255,255,255,.07)]"}`}`}>
+              <Fragment key={i.href}>
+              {k > 0 && i.group !== items[k - 1].group && (wide ? <div className="px-3 pt-3 pb-1 text-xs font-medium text-[rgba(255,255,255,.65)]">{i.group}</div> : <div aria-hidden className="my-1 h-px w-7 shrink-0 bg-[rgba(255,255,255,.28)]" />)}
+              <Link href={i.href} aria-label={i.label} {...hint(i.label)}
+                className={`relative flex shrink-0 items-center gap-3 rounded-2xl text-sm transition ${wide ? "px-3 py-2" : "h-10 w-10 justify-center [@media(max-height:960px)]:h-8 [@media(max-height:960px)]:rounded-xl"} ${on ? "nav-on font-medium text-white" : `text-[rgba(255,255,255,.80)] hover:bg-[rgba(255,255,255,.16)] hover:text-[#fff] ${wide ? "" : "bg-[rgba(255,255,255,.07)]"}`}`}>
                 <Emo href={i.href} big={!wide} />
                 {wide && <span className="truncate">{i.label}</span>}
                 {n > 0 && <span className={`rounded-full bg-rose-500 px-1.5 text-[10px] leading-4 font-semibold text-white ${wide ? "ml-auto" : "absolute -top-0.5 -right-0.5"}`}>{n > 99 ? "99+" : n}</span>}
               </Link>
+              </Fragment>
             );
           })}
         </nav>

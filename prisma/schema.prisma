@@ -122,6 +122,7 @@ model Dossier {
   checkin       String?  // JSON : état des lieux de retour { at, by, items: [{ id, qty, returned, damaged, note }], notes, damages }
   equipment   DossierEquipment[]
   musicPlan   MusicPlan?
+  stagePlan   StagePlan?
   entityId    String?  // qui facture (entité de facturation)
   shared      Boolean  @default(false) // prestation en commun : finances visibles par tous les associés
   optionRequests OptionRequest[]
@@ -558,6 +559,21 @@ model DossierEquipment {
   @@id([dossierId, equipmentId])
 
   @@index([equipmentId])
+}
+
+// Installation d'une prestation : formule, visite technique, plan de scène et de feux, réglages
+model StagePlan {
+  id        String   @id @default(cuid())
+  dossierId String   @unique
+  dossier   Dossier  @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  data      String   @default("{}") // JSON : StageData (src/lib/stage/types.ts)
+  visit     String   @default("{}") // JSON : relevé de la visite
+  photos    String   @default("[]") // JSON : [{ id, url, caption }]
+  analysis  String?  // JSON : dernière analyse IA
+  rev       Int      @default(0) // incrémenté à chaque enregistrement : évite d'écraser le travail d'un collègue
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // Galeries photo et transferts de fichiers

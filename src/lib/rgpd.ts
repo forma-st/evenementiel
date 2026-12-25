@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { deleteStored } from "./storage";
+import { deleteStagePhotos } from "./stage/store";
 
 /**
  * Droits des personnes (RGPD) :
@@ -57,6 +58,8 @@ export async function exportClientData(id: string) {
 
 /** Supprime les galeries du client ET leurs fichiers (le stockage n'est pas nettoyé par la base). */
 export async function deleteClientGalleries(clientId: string) {
+  // photos et relevés de visite : pris chez le client
+  await deleteStagePhotos({ dossier: { clientId } });
   const files = await db.galleryFile.findMany({ where: { gallery: { clientId } }, select: { url: true, thumbUrl: true } });
   await deleteStored(files.flatMap((f) => [f.url, f.thumbUrl]));
   await db.gallery.deleteMany({ where: { clientId } });

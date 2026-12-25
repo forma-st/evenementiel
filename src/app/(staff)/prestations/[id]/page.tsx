@@ -99,6 +99,7 @@ export default async function PrestationPage({ params }: { params: Promise<{ id:
           <>
             {perms.canCreateQuotes && showFin && <Link href={`/devis/nouveau?dossierId=${id}`} className="btn-secondary">+ Devis</Link>}
             {perms.canSendSignatures && showFin && <Link href={`/contrats/generer?dossierId=${id}`} className="btn-secondary">✍ Contrat</Link>}
+            {!isGearOnly(d.eventType) && <Link href={`/prestations/${id}/installation`} className="btn-secondary">🎚️ Installation</Link>}
             {!isGearOnly(d.eventType) && <Link href={`/equipe/demandes?renfort=${id}`} className="btn-secondary">🙋 Renfort</Link>}
             <Link href={`/galeries/nouvelle?dossierId=${id}`} className="btn-secondary">📷 Galerie</Link>
             <Link href={`/prestations/${id}/modifier`} className="btn-primary">Modifier</Link>
@@ -155,7 +156,7 @@ export default async function PrestationPage({ params }: { params: Promise<{ id:
         )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           {isGearOnly(d.eventType) && (
             <RentalPanel
