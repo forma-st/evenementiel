@@ -25,8 +25,8 @@ export function FormulaTab({ id, gear, data, set, cap, catalog, eventType, canQu
     const lines = formulaLines(catalog, pack, use, l.id);
     return { ...l, gear: g, room, items: autoPlan(gear, { gear: g, room, use, ch: {} }), lines, price: lines.reduce((a, x) => a + x.unitPrice, 0), cap: soundCap(gear, g, use, out) };
   }), [gear, use, guests, out, catalog, pack]);
-  const choose = (c: (typeof cards)[number]) => set((d) => ({ ...d, level: c.id, gear: c.gear, items: autoPlan(gear, { gear: c.gear, room: d.room, use: d.use, ch: d.ch }), done: {} }));
-  const change = (p: Partial<StageData>) => set((d) => { const n = { ...d, ...p }; const g = adviseGear(gear, n); const room = p.guests ? defaultRoom(p.guests) : n.room; return { ...n, room, gear: g, mixer: n.use === "groupe" ? "x32" : n.mixer === "x32" ? "flow8" : n.mixer, items: autoPlan(gear, { gear: g, room, use: n.use, ch: n.ch }), mood: 0 }; });
+  const choose = (c: (typeof cards)[number]) => set((d) => ({ ...d, level: c.id, gear: c.gear, items: autoPlan(gear, { gear: c.gear, room: d.room, use: d.use, ch: d.ch }) }));
+  const change = (p: Partial<StageData>) => set((d) => { const n = { ...d, ...p }; const g = adviseGear(gear, n); const room = p.guests ? defaultRoom(p.guests) : n.room; return { ...n, room, gear: g, items: autoPlan(gear, { gear: g, room, use: n.use, ch: n.ch }), mood: 0 }; });
   const advice = adviseSound(gear, use, guests, out);
   const options = useMemo(() => soundOptions(gear, use, out), [gear, use, out]);
   const top = gear.find((g) => g.role === "top" && data.gear[g.id]);

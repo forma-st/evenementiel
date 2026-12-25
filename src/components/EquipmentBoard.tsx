@@ -149,7 +149,7 @@ export function EquipmentBoard({ items, cats, days, periods, save, remove, top }
             {conflicts > 0 && <> <span className="font-semibold text-rose-700">{conflicts} conflit{conflicts > 1 ? "s" : ""} de stock à régler.</span></>}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2"><Link href="/materiel/investissements" className="btn-secondary">🛒 Investissements</Link><Link href="/materiel/demande" className="btn-secondary">📨 Demander du matériel</Link><Link href="/materiel/sortie" className="btn-secondary">🤝 Prêter du matériel</Link><button onClick={() => (adding ? setAdding(false) : openAdd(cat))} className={`btn-primary ${adding ? "" : "hidden md:inline-flex"}`}>{adding ? "Fermer" : "+ Ajouter du matériel"}</button></div>
+        <div className="flex flex-wrap gap-2"><Link href="/technique" className="btn-secondary">🔊 Assistant technique</Link><Link href="/materiel/technique" className="btn-secondary">🎚 Réglages techniques</Link><Link href="/materiel/investissements" className="btn-secondary">🛒 Investissements</Link><Link href="/materiel/demande" className="btn-secondary">📨 Demander du matériel</Link><Link href="/materiel/sortie" className="btn-secondary">🤝 Prêter du matériel</Link><button onClick={() => (adding ? setAdding(false) : openAdd(cat))} className={`btn-primary ${adding ? "" : "hidden md:inline-flex"}`}>{adding ? "Fermer" : "+ Ajouter du matériel"}</button></div>
       </div>
 
       {adding && (

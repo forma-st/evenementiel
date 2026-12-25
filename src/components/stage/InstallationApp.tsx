@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { saveStage } from "@/app/(staff)/prestations/[id]/installation/actions";
+import { saveStage, sendToField } from "@/app/(staff)/prestations/[id]/installation/actions";
 import { EMPTY_VISIT, type Analysis, type Gear, type Photo, type StageData, type Visit } from "@/lib/stage/types";
 import type { Cat } from "@/lib/stage/advise";
 import { soundCap } from "@/lib/stage/advise";
@@ -8,10 +8,9 @@ import { PageHeader } from "@/components/ui";
 import { FormulaTab } from "./FormulaTab";
 import { VisitTab } from "./VisitTab";
 import { PlanTab } from "./PlanTab";
-import { FixTab, SettingsTab, WiringTab } from "./FieldTabs";
 
 export type Setter = (f: (d: StageData) => StageData, history?: boolean) => void;
-const TABS = [["formule", "Formule"], ["visite", "Visite"], ["plan", "Plan"], ["brancher", "Brancher"], ["regler", "Régler"], ["sos", "Dépannage"]] as const;
+const TABS = [["formule", "Formule"], ["visite", "Visite"], ["plan", "Plan"]] as const;
 type Tab = (typeof TABS)[number][0];
 type Save = "idle" | "wait" | "busy" | "ok" | "offline" | "conflict" | "error";
 
@@ -64,6 +63,15 @@ export function InstallationApp(p: {
   }, [flush, key, p.rev]);
 
   const go = (t: Tab) => { setTab(t); history.replaceState(null, "", `#${t}`); window.scrollTo({ top: 0 }); };
+  const [leaving, setLeaving] = useState(false);
+  /** Enregistre, transmet le choix à l'assistant technique, puis l'ouvre. */
+  const field = async () => {
+    setLeaving(true);
+    await flush();
+    if (dirty.current || conflict.current) { setLeaving(false); return; }
+    try { const r = await sendToField(p.id, latest.current.data); if (!r.ok) throw new Error(r.error); window.location.href = `/technique/${p.id}#brancher`; }
+    catch (e) { setMsg((e as Error).message || "L'assistant technique n'a pas pu s'ouvrir. Réessayez."); setSave("error"); setLeaving(false); }
+  };
   const cap = soundCap(p.gear, data.gear, data.use, data.out);
   const state = { idle: p.updatedBy ? `Dernière modification : ${p.updatedBy}` : "", wait: "Modifications en cours", busy: "Enregistrement", ok: "Enregistré", offline: "Hors connexion : gardé sur cet appareil", conflict: "", error: msg }[save];
 
@@ -71,18 +79,16 @@ export function InstallationApp(p: {
     <div className="pb-6">
       <PageHeader title={p.title} subtitle={p.subtitle} actions={<p role="status" className={`text-sm ${save === "offline" || save === "error" ? "font-medium text-amber-700" : "text-slate-500"}`}>{state}</p>} />
       {save === "conflict" && <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200"><span className="flex-1">{msg} Que gardez-vous ?</span><button type="button" className="btn-secondary min-h-11" onClick={() => { dirty.current = false; try { localStorage.removeItem(key); } catch {} window.location.reload(); }}>Sa version</button><button type="button" className="btn-primary min-h-11" onClick={() => { setSave("busy"); flush(true); }}>La mienne</button></div>}
-      <div className="sticky top-14 z-20 -mx-4 mb-5 overflow-x-auto bg-[var(--page-bg)] px-4 py-2 md:top-0 md:mx-0 md:px-0">
-        <div role="tablist" aria-label="Étapes de l'installation" className="flex min-w-max gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-200">
-          {TABS.map(([t, l]) => <button key={t} id={`tab-${t}`} role="tab" type="button" aria-selected={tab === t} aria-controls="panneau" onClick={() => go(t)} className={`min-h-11 flex-1 rounded-xl px-4 text-sm font-semibold whitespace-nowrap ${tab === t ? "bg-brand-600 text-[#fff]" : t === "sos" ? "text-rose-700 hover:bg-rose-50" : "text-slate-600 hover:bg-slate-50"}`}>{l}</button>)}
+      <div className="sticky top-14 z-20 -mx-4 mb-5 flex gap-2 overflow-x-auto bg-[var(--page-bg)] px-4 py-2 md:top-0 md:mx-0 md:px-0">
+        <div role="tablist" aria-label="Étapes de l'installation" className="flex min-w-max flex-1 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-200">
+          {TABS.map(([t, l]) => <button key={t} id={`tab-${t}`} role="tab" type="button" aria-selected={tab === t} aria-controls="panneau" onClick={() => go(t)} className={`min-h-11 flex-1 rounded-xl px-4 text-sm font-semibold whitespace-nowrap ${tab === t ? "bg-brand-600 text-[#fff]" : "text-slate-600 hover:bg-slate-50"}`}>{l}</button>)}
         </div>
+        <button type="button" onClick={field} disabled={leaving} className="btn-secondary min-h-[52px] shrink-0 rounded-2xl">{leaving ? "Ouverture…" : <><span className="sm:hidden">Terrain</span><span className="hidden sm:inline">Passer au terrain</span></>}</button>
       </div>
       <div id="panneau" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === "formule" && <FormulaTab {...{ id: p.id, gear: p.gear, data, set, cap, catalog: p.catalog, eventType: p.eventType, canQuote: p.canQuote, reserved: p.reserved, next: () => go("visite") }} />}
         {tab === "visite" && <VisitTab {...{ id: p.id, gear: p.gear, data, set, visit, setVisit, photos: p.photos, analysis: p.analysis, ai: p.ai, canUpload: p.canUpload, before: () => flush(), next: () => go("plan") }} />}
         {tab === "plan" && <PlanTab {...{ title: p.title, gear: p.gear, data, set, undo, canUndo: past.length > 0, cap }} />}
-        {tab === "brancher" && <WiringTab {...{ gear: p.gear, data, set, next: () => go("regler") }} />}
-        {tab === "regler" && <SettingsTab {...{ gear: p.gear, data, set }} />}
-        {tab === "sos" && <FixTab {...{ data }} />}
       </div>
     </div>
   );

@@ -129,7 +129,7 @@ export function patch(all: Gear[], items: Item[], ch: Record<string, number>): I
   let uni = 1, addr = 1;
   const at = new Map<string, { uni: number; addr: number }>();
   for (const eq of groups.keys()) for (const i of items.filter((x) => x.eq === eq && isL(x.kind)).sort((a, b) => a.x - b.x || a.y - b.y)) {
-    const n = ch[eq];
+    const n = ch[eq] || all.find((g) => g.id === eq)?.dmx;
     if (!n) continue;
     if (addr + n > 513) { uni++; addr = 1; }
     at.set(i.id, { uni, addr });

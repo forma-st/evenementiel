@@ -1,18 +1,17 @@
-/** Installation d'une prestation : formule, visite, plan de feux et de scène, câblage, réglages. Mesures en mètres. */
+/** Installation d'une prestation : formule, visite, plan de scène et de feux. Mesures en mètres. */
 export type Use = "dj" | "ceremonie" | "groupe" | "conference";
 export type Role = "top" | "sub" | "mixer" | "deck" | "mic" | "lyre" | "wash" | "par" | "pix" | "fog" | "dmx" | "booth" | "autre";
 export type Kind = "regie" | "scene" | "piste" | "table" | "porte" | "prise" | "obstacle" | "rappel" | "retour" | "top" | "sub" | "lyre" | "wash" | "par" | "pix" | "fog";
 
 /** Article du parc, compris par le module. */
-export type Gear = { id: string; name: string; brand: string | null; category: string; role: Role; free: number; stock: number; unit: number; watts: number; cap: number };
+export type Gear = { id: string; name: string; brand: string | null; category: string; role: Role; free: number; stock: number; unit: number; watts: number; cap: number; dmx: number };
 /** Élément posé sur le plan. x, y : centre, depuis le coin en haut à gauche (le haut = mur de la régie). */
 export type Item = { id: string; kind: Kind; name: string; eq?: string; x: number; y: number; w: number; d: number; rot: number; h?: number; group?: string; uni?: number; addr?: number };
 export type Room = { w: number; d: number; h: number };
 export type StageData = {
-  v: 1; use: Use; level: number; guests: number; out: boolean; live: boolean; mixer: MixerKind; room: Room;
-  gear: Record<string, number>; items: Item[]; ch: Record<string, number>; inst: string[]; done: Record<string, boolean>; mood: number;
+  v: 1; use: Use; level: number; guests: number; out: boolean; room: Room;
+  gear: Record<string, number>; items: Item[]; ch: Record<string, number>; mood: number;
 };
-export type MixerKind = "flow8" | "x32" | "deck";
 export type Visit = { power: string; access: string; limits: string; smoke: "" | "ok" | "non"; notes: string };
 export type Photo = { id: string; url: string; caption: string };
 export type Placement = { role: Kind; x: number; y: number; rot: number; h: number; pourquoi: string };
@@ -49,8 +48,6 @@ export function cleanData(raw: unknown, def: StageData): StageData {
     level: Math.round(num(r.level, 0, 3, def.level)),
     guests: Math.round(num(r.guests, 1, 5000, def.guests)),
     out: typeof r.out === "boolean" ? r.out : def.out,
-    live: r.live === true,
-    mixer: r.mixer === "x32" || r.mixer === "deck" || r.mixer === "flow8" ? r.mixer : def.mixer,
     room,
     gear: r.gear ? counts(r.gear, 99) : def.gear,
     items: Array.isArray(r.items) ? r.items.slice(0, 200).map(obj).filter((i) => isKind(i.kind)).map((i, n) => ({
@@ -59,8 +56,6 @@ export function cleanData(raw: unknown, def: StageData): StageData {
       ...(i.h != null ? { h: num(i.h, 0, 20, 2) } : {}), ...(i.group ? { group: str(i.group, 2) } : {}), ...(i.uni ? { uni: num(i.uni, 1, 4, 1) } : {}), ...(i.addr ? { addr: Math.round(num(i.addr, 1, 512, 1)) } : {}),
     })) : def.items,
     ch: counts(r.ch, 512),
-    inst: Array.isArray(r.inst) ? r.inst.map((x) => str(x, 20)).slice(0, 30) : def.inst,
-    done: Object.fromEntries(Object.entries(obj(r.done)).slice(0, 200).filter(([, v]) => v === true).map(([k]) => [k.slice(0, 60), true])),
     mood: Math.round(num(r.mood, 0, 20, 0)),
   };
 }

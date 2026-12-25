@@ -24,6 +24,7 @@ import { canSeeFinance, getEntity } from "@/lib/entities";
 import { GearSuggest } from "@/components/GearSuggest";
 import { spotifyConfigured } from "@/lib/spotify";
 import { PrepChecklist } from "@/components/PrepChecklist";
+import { parseTechState, techSummary } from "@/lib/sono";
 import { parsePrep, prepOutdated } from "@/lib/prep";
 import { parseJson, rentalDays, type Checkin, type Checkout } from "@/lib/rental";
 import { invoiceFromPayment } from "../../factures/actions";
@@ -373,6 +374,20 @@ export default async function PrestationPage({ params }: { params: Promise<{ id:
               </ul>
             )}
           </Card>
+
+          {!isGearOnly(d.eventType) && (() => {
+            const t = techSummary(parseTechState(d.techState));
+            return (
+              <Card title="🔊 Technique sono & lumière">
+                <p className="text-sm text-slate-600">
+                  {t ? <>{t.type}{t.pers ? `, ${t.pers <= 80 ? "moins de 80" : t.pers >= 800 ? "plus de 400" : `jusqu'à ${t.pers}`} personnes` : ""}. {t.loaded} article{t.loaded > 1 ? "s" : ""} coché{t.loaded > 1 ? "s" : ""} au chargement, {t.plugged} branchement{t.plugged > 1 ? "s" : ""}, {t.tuned} voie{t.tuned > 1 ? "s" : ""} réglée{t.tuned > 1 ? "s" : ""}.</> : "Enceintes selon le public, schéma de branchement, réglages des voies, plan lumière et dépannage, partagés avec l'équipe."}
+                </p>
+                {d.techSavedAt && <p className="mt-1 text-xs text-slate-400">Modifié le {dateTime(d.techSavedAt)}</p>}
+                <a href={`/technique/${id}`} className="btn-primary mt-3 w-full justify-center sm:w-auto">Ouvrir l&apos;assistant technique</a>
+                <Link href={`/prestations/${id}/installation`} className="mt-3 block text-sm text-link-600 hover:underline">Formules, visite et plan de l&apos;installation</Link>
+              </Card>
+            );
+          })()}
 
           {!isGearOnly(d.eventType) && (
             <PrepChecklist
