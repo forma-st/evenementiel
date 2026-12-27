@@ -2,6 +2,8 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { Back, Card, PageHeader } from "@/components/ui";
+import { Fold } from "@/components/Fold";
+import { EQUIPMENT_CATEGORIES } from "@/lib/presta";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { getTechOverrides } from "@/lib/sono";
 import { TechEquipmentRow } from "@/components/TechEquipmentRow";
@@ -11,7 +13,9 @@ import { autofillTech, resetTechSettings, saveTechEquipment, saveTechSettings } 
 export const metadata = { title: "Réglages techniques" };
 
 const TYPES: Record<string, string> = { dj: "Soirée DJ", ceremonie: "Cérémonie", groupe: "Groupe live", conference: "Conférence" };
-const CATS = ["SONO", "LUMIERE", "DJ", "STRUCTURE", "AUTRE"];
+const CATS: string[] = ["SONO", "DJ", "LUMIERE", "STRUCTURE", "AUTRE"];
+/** mêmes icônes et même ordre que la page Matériel */
+const ICONS: Record<string, string> = { SONO: "🔊", DJ: "🎛", LUMIERE: "💡", PHOTO: "📷", STRUCTURE: "🏗", AUTRE: "📦" };
 
 export default async function TechSettingsPage() {
   await requireStaff();
@@ -40,15 +44,27 @@ export default async function TechSettingsPage() {
           Donnez un rôle aux enceintes, caissons et projecteurs : l&apos;assistant les propose alors selon le public, avec le stock réel (unités en réparation déduites).
           {configured ? ` ${configured} fiche${configured > 1 ? "s" : ""} renseignée${configured > 1 ? "s" : ""}.` : " Tant qu'aucune fiche n'a de rôle, l'assistant utilise un parc d'exemple."}
         </p>
+        {!items.length && <p className="mb-3 text-sm text-slate-500">Aucun matériel sono ou lumière au parc.</p>}
         {items.some((i) => !i.techRole) && <form action={autofillTech} className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 p-3"><button className="btn-primary">Remplir d&apos;après les noms</button><span className="flex-1 text-sm text-slate-600">Rôle, public couvert, watts et lot des fiches encore vides. À relire ensuite : ce sont des estimations.</span></form>}
         <p className="mb-4 text-xs text-slate-500">Enceintes et caissons : indiquez le SPL max (dB, fiche du fabricant) et la puissance RMS. L&apos;assistant en déduit le public couvert, affiché en grisé dans « Personnes », et le rendement à titre indicatif. Remplissez « Personnes » seulement pour corriger l&apos;estimation avec votre expérience (pour une paire de têtes, ou pour un caisson). Projecteurs : watts = consommation. Lot : nombre d&apos;appareils dans une unité de stock (ex. 6 PAR dans une valise).</p>
-        <div className="divide-y divide-slate-100">
-          {items.map((e) => (
-            <TechEquipmentRow key={e.id} save={saveTechEquipment.bind(null, e.id)} item={{ name: e.name, brand: e.brand, info: [e.brand, `${e.quantity - e.outOfService} dispo`, e.outOfService ? `${e.outOfService} en réparation` : null].filter(Boolean).join(", "), techRole: e.techRole ?? "", techSpl: e.techSpl, techCapacity: e.techCapacity, techWatts: e.techWatts, techDmx: e.techDmx, techUnits: e.techUnits }} />
-          ))}
-          {!items.length && <p className="py-4 text-sm text-slate-500">Aucun matériel sono ou lumière au parc.</p>}
-        </div>
       </Card>
+
+      {EQUIPMENT_CATEGORIES.filter((c) => CATS.includes(c.id)).map((c) => {
+        const list = items.filter((e) => e.category === c.id);
+        if (!list.length) return null;
+        const set = list.filter((e) => e.techRole).length;
+        return (
+          <Fold key={c.id} id={`tech-cat-${c.id}`} defaultOpen
+            title={<><span aria-hidden>{ICONS[c.id] ?? "📦"}</span> {c.label}</>}
+            summary={`${list.length} article${list.length > 1 ? "s" : ""} · ${set} renseigné${set > 1 ? "s" : ""}`}>
+            <div className="divide-y divide-slate-100 px-4 sm:px-5">
+              {list.map((e) => (
+                <TechEquipmentRow key={e.id} save={saveTechEquipment.bind(null, e.id)} item={{ name: e.name, brand: e.brand, info: [`${e.quantity - e.outOfService} dispo`, e.outOfService ? `${e.outOfService} en réparation` : null].filter(Boolean).join(", "), techRole: e.techRole ?? "", techSpl: e.techSpl, techCapacity: e.techCapacity, techWatts: e.techWatts, techDmx: e.techDmx, techUnits: e.techUnits }} />
+              ))}
+            </div>
+          </Fold>
+        );
+      })}
 
       <Card title="Réglages des voies" actions={<div className="flex items-center gap-2">{changed(Object.keys(ov.src ?? {}).length)}{resetBtn("src", Object.keys(ov.src ?? {}).length)}</div>}>
         <p className="mb-4 text-sm text-slate-600">Points de départ affichés dans l&apos;onglet Régler. Égaliseur : une bande par groupe « fréquence gain largeur », séparés par des virgules (ex. 300 -3 0.8, 3500 2 0.9).</p>

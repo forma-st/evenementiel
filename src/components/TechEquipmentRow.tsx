@@ -63,7 +63,7 @@ export function TechEquipmentRow({ item, save }: { item: Item; save: (f: FormDat
   return (
     <form onSubmit={submit} className={`grid grid-cols-2 items-end gap-2 rounded-lg px-1 pb-6 pt-3 transition-colors sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.4fr)_repeat(5,5.5rem)_7.5rem] ${msg?.ok && !dirty ? "bg-emerald-50/70" : ""}`}>
       <div className="col-span-2 min-w-0 sm:col-span-1">
-        <p className="truncate font-medium">{item.name}</p>
+        <p className="font-medium">{item.name}{item.brand && <span className="ml-1.5 text-xs font-normal text-slate-500">{item.brand}</span>}</p>
         <p className="text-xs text-slate-500">{item.info}</p>
         <button type="button" onClick={lookup} disabled={looking} className="mt-1 text-xs font-medium text-link-600 hover:underline disabled:text-slate-400">{looking ? "Recherche de la fiche…" : "🔍 Chercher les specs"}</button>
         {rend && <p className="text-xs text-slate-500" title="SPL max moins 10·log(watts RMS). Approché : le SPL max est souvent donné en crête.">Rendement ≈ {rend} dB (1 W, 1 m)</p>}
