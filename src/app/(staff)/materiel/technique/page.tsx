@@ -44,7 +44,7 @@ export default async function TechSettingsPage() {
         <p className="mb-4 text-xs text-slate-500">Enceintes et caissons : indiquez le SPL max (dB, fiche du fabricant) et la puissance RMS. L&apos;assistant en déduit le public couvert, affiché en grisé dans « Personnes », et le rendement à titre indicatif. Remplissez « Personnes » seulement pour corriger l&apos;estimation avec votre expérience (pour une paire de têtes, ou pour un caisson). Projecteurs : watts = consommation. Lot : nombre d&apos;appareils dans une unité de stock (ex. 6 PAR dans une valise).</p>
         <div className="divide-y divide-slate-100">
           {items.map((e) => (
-            <TechEquipmentRow key={e.id} save={saveTechEquipment.bind(null, e.id)} item={{ name: e.name, info: [e.brand, `${e.quantity - e.outOfService} dispo`, e.outOfService ? `${e.outOfService} en réparation` : null].filter(Boolean).join(", "), techRole: e.techRole ?? "", techSpl: e.techSpl, techCapacity: e.techCapacity, techWatts: e.techWatts, techDmx: e.techDmx, techUnits: e.techUnits }} />
+            <TechEquipmentRow key={e.id} save={saveTechEquipment.bind(null, e.id)} item={{ name: e.name, brand: e.brand, info: [e.brand, `${e.quantity - e.outOfService} dispo`, e.outOfService ? `${e.outOfService} en réparation` : null].filter(Boolean).join(", "), techRole: e.techRole ?? "", techSpl: e.techSpl, techCapacity: e.techCapacity, techWatts: e.techWatts, techDmx: e.techDmx, techUnits: e.techUnits }} />
           ))}
           {!items.length && <p className="py-4 text-sm text-slate-500">Aucun matériel sono ou lumière au parc.</p>}
         </div>
