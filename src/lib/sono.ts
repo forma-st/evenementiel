@@ -1,19 +1,9 @@
 import { db } from "./db";
 import { TZ } from "./format";
 import { eventKind, parseServices } from "./presta";
+import { capFromSpl } from "./sonoCalc";
+export { TECH_ROLES, techRoleLabel, capFromSpl, sensitivity } from "./sonoCalc";
 import { MOOD_DEFAULTS, SOS_DEFAULTS, SRC_DEFAULTS } from "./sonoDefaults";
-
-/** Rôles techniques d'une fiche matériel, utilisés par l'assistant sono & lumière. */
-export const TECH_ROLES = [
-  { id: "TOP", label: "Enceinte de façade (tête)", sound: true },
-  { id: "SUB", label: "Caisson de basses", sound: true },
-  { id: "PAR", label: "PAR (couleur sur les murs)", sound: false },
-  { id: "WASH", label: "Wash (bain de couleur)", sound: false },
-  { id: "LYRE", label: "Lyre (faisceaux, motifs)", sound: false },
-  { id: "PIX", label: "Effet pixel / barre LED", sound: false },
-  { id: "FUM", label: "Fumée / brouillard", sound: false },
-] as const;
-export const techRoleLabel = (r: string | null | undefined) => TECH_ROLES.find((x) => x.id === r)?.label ?? "";
 
 /* ---------- réglages personnalisés (Matériel › Réglages techniques) ---------- */
 
@@ -45,8 +35,8 @@ export async function techParc() {
     const stock = Math.max(0, e.quantity - e.outOfService);
     const name = e.brand && !e.name.toLowerCase().includes(e.brand.toLowerCase()) ? `${e.name} (${e.brand})` : e.name;
     const key = `e${e.id}`;
-    if (e.techRole === "TOP") tops[key] = { id: e.id, name, stock, cap: e.techCapacity ?? 150 };
-    else if (e.techRole === "SUB") subs[key] = { id: e.id, name, stock, cap: e.techCapacity ?? 150 };
+    if (e.techRole === "TOP") tops[key] = { id: e.id, name, stock, cap: e.techCapacity ?? capFromSpl(e.techSpl, e.techRole) ?? 150 };
+    else if (e.techRole === "SUB") subs[key] = { id: e.id, name, stock, cap: e.techCapacity ?? capFromSpl(e.techSpl, e.techRole) ?? 150 };
     else if (e.techRole) fx[key] = { id: e.id, name, stock, watts: e.techWatts ?? 0, dmx: e.techDmx ?? 0, role: e.techRole.toLowerCase(), units: e.techUnits ?? 1 };
   }
   return { tops, subs, fx };

@@ -1,3 +1,4 @@
+import { capFromSpl } from "@/lib/sonoCalc";
 import type { Gear, Role } from "./types";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -39,7 +40,7 @@ function capacity(role: Role, t: string, w: number) {
 }
 
 /** Fiche technique saisie dans Matériel › Réglages techniques : elle l'emporte sur la lecture du nom. */
-export type Tech = { techRole?: string | null; techCapacity?: number | null; techWatts?: number | null; techDmx?: number | null; techUnits?: number | null };
+export type Tech = { techRole?: string | null; techSpl?: number | null; techCapacity?: number | null; techWatts?: number | null; techDmx?: number | null; techUnits?: number | null };
 const TECH: Record<string, Role> = { TOP: "top", SUB: "sub", PAR: "par", WASH: "wash", LYRE: "lyre", PIX: "pix", FUM: "fog" };
 export const techRoleOf = (r: Role) => Object.entries(TECH).find(([, v]) => v === r)?.[0] ?? null;
 /** Marge sur la puissance de la lampe (moteurs, alimentation), appliquée aussi par l'assistant technique. */
@@ -53,7 +54,7 @@ export function toGear(e: EquipmentRow): Gear {
   const lot = e.techUnits ? e.techUnits : role === "par" ? Number(t.match(/\bx\s?(\d{1,2})\b/)?.[1] ?? 1) : 1;
   // consommation : lampe annoncée + 40 % (moteurs, alimentation) ; projecteurs sur batterie : rien à brancher
   const watts = /batterie|ez box/.test(t) ? 0 : role === "fog" ? 800 : role === "par" ? w || 40 : role === "pix" ? w || 60 : Math.round((w || 100) * MARGIN);
-  return { id: e.id, name: e.name.trim(), brand: e.brand, category: e.category, role, free: e.free, stock: e.stock, unit: Math.max(1, lot), watts: ["lyre", "wash", "par", "pix", "fog"].includes(role) ? (e.techWatts == null ? watts : Math.round(e.techWatts * (role === "fog" ? 1 : MARGIN))) : 0, cap: e.techCapacity || capacity(role, t, w || 1000), dmx: e.techDmx ?? 0 };
+  return { id: e.id, name: e.name.trim(), brand: e.brand, category: e.category, role, free: e.free, stock: e.stock, unit: Math.max(1, lot), watts: ["lyre", "wash", "par", "pix", "fog"].includes(role) ? (e.techWatts == null ? watts : Math.round(e.techWatts * (role === "fog" ? 1 : MARGIN))) : 0, cap: e.techCapacity || capFromSpl(e.techSpl, e.techRole) || capacity(role, t, w || 1000), dmx: e.techDmx ?? 0 };
 }
 export const isHeavyFog = (g: Gear) => g.role === "fog" && /lourde|cirrus/.test(norm(`${g.name} ${g.brand ?? ""}`));
 export const isHaze = (g: Gear) => g.role === "fog" && /brouillard|hazer/.test(norm(`${g.name} ${g.brand ?? ""}`));

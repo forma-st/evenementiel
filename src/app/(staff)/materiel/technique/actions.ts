@@ -2,7 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
-import { TECH_ROLES, getTechOverrides, saveTechOverrides, type TechOverrides } from "@/lib/sono";
+import { TECH_ROLES } from "@/lib/sonoCalc";
+import { getTechOverrides, saveTechOverrides, type TechOverrides } from "@/lib/sono";
 import { MARGIN, techRoleOf, toGear } from "@/lib/stage/gear";
 import { MOOD_DEFAULTS, SOS_DEFAULTS, SRC_DEFAULTS } from "@/lib/sonoDefaults";
 
@@ -12,20 +13,24 @@ const int = (v: FormDataEntryValue | null, max: number) => {
 };
 
 /** Fiche technique d'un matériel (rôle, puissance couverte, consommation, DMX). */
-export async function saveTechEquipment(id: string, f: FormData) {
+export async function saveTechEquipment(id: string, f: FormData): Promise<{ ok: true } | { error: string }> {
   await requireStaff();
+  try {
   const role = String(f.get("techRole") ?? "");
   await db.equipment.update({
     where: { id },
     data: {
       techRole: TECH_ROLES.some((r) => r.id === role) ? role : null,
+      techSpl: (() => { const v = int(f.get("techSpl"), 160); return v && v >= 90 ? v : null; })(),
       techCapacity: int(f.get("techCapacity"), 5000),
       techWatts: int(f.get("techWatts"), 5000),
       techDmx: int(f.get("techDmx"), 64),
       techUnits: int(f.get("techUnits"), 50) || null,
     },
   });
+  } catch { return { error: "Enregistrement impossible, réessayez." }; }
   revalidatePath("/materiel/technique");
+  return { ok: true };
 }
 
 const txt = (f: FormData, k: string, max = 600) => String(f.get(k) ?? "").trim().slice(0, max);

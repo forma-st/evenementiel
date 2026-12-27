@@ -547,8 +547,9 @@ model Equipment {
   active           Boolean            @default(true)
   // assistant technique sono & lumière : TOP | SUB | PAR | WASH | LYRE | PIX | FUM (vide = non utilisé)
   techRole         String?
+  techSpl          Int? // niveau max (SPL crête, dB à 1 m) de la fiche constructeur
   techCapacity     Int? // personnes couvertes (une paire de têtes, ou un caisson)
-  techWatts        Int? // consommation par appareil
+  techWatts        Int? // consommation par appareil (puissance RMS pour une enceinte)
   techDmx          Int? // canaux DMX par appareil
   techUnits        Int? // appareils par lot (ex. 6 PAR dans une valise)
   bookings         DossierEquipment[]

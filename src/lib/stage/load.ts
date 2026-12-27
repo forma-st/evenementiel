@@ -8,7 +8,7 @@ type D = { id: string; eventType: string; guests: number | null; eventStart: Dat
 
 /** Parc compris par le module, avec ce qui reste libre sur le créneau de la prestation. */
 export async function stageGear(d: D): Promise<Gear[]> {
-  const [items, av] = await Promise.all([db.equipment.findMany({ where: { active: true }, orderBy: [{ category: "asc" }, { name: "asc" }], select: { id: true, name: true, brand: true, category: true, techRole: true, techCapacity: true, techWatts: true, techDmx: true, techUnits: true } }), equipmentAvailability(d.id, d.eventStart, d.eventEnd)]);
+  const [items, av] = await Promise.all([db.equipment.findMany({ where: { active: true }, orderBy: [{ category: "asc" }, { name: "asc" }], select: { id: true, name: true, brand: true, category: true, techRole: true, techSpl: true, techCapacity: true, techWatts: true, techDmx: true, techUnits: true } }), equipmentAvailability(d.id, d.eventStart, d.eventEnd)]);
   return items.map((e) => { const a = av.find((x) => x.id === e.id); return toGear({ ...e, stock: a?.stock ?? 0, free: a ? Math.max(0, a.stock - a.elsewhere) : 0 }); }).filter((g) => g.role !== "autre");
 }
 

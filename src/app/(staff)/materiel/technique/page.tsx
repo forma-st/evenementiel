@@ -3,7 +3,8 @@ import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth";
 import { Back, Card, PageHeader } from "@/components/ui";
 import { ConfirmButton } from "@/components/ConfirmButton";
-import { TECH_ROLES, getTechOverrides } from "@/lib/sono";
+import { getTechOverrides } from "@/lib/sono";
+import { TechEquipmentRow } from "@/components/TechEquipmentRow";
 import { MOOD_DEFAULTS, SOS_DEFAULTS, SRC_DEFAULTS } from "@/lib/sonoDefaults";
 import { autofillTech, resetTechSettings, saveTechEquipment, saveTechSettings } from "./actions";
 
@@ -40,26 +41,10 @@ export default async function TechSettingsPage() {
           {configured ? ` ${configured} fiche${configured > 1 ? "s" : ""} renseignée${configured > 1 ? "s" : ""}.` : " Tant qu'aucune fiche n'a de rôle, l'assistant utilise un parc d'exemple."}
         </p>
         {items.some((i) => !i.techRole) && <form action={autofillTech} className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 p-3"><button className="btn-primary">Remplir d&apos;après les noms</button><span className="flex-1 text-sm text-slate-600">Rôle, public couvert, watts et lot des fiches encore vides. À relire ensuite : ce sont des estimations.</span></form>}
-        <p className="mb-4 text-xs text-slate-500">Personnes : public couvert par une paire de têtes, ou par un caisson. Lot : nombre d&apos;appareils dans une unité de stock (ex. 6 PAR dans une valise).</p>
+        <p className="mb-4 text-xs text-slate-500">Enceintes et caissons : indiquez le SPL max (dB, fiche du fabricant) et la puissance RMS. L&apos;assistant en déduit le public couvert, affiché en grisé dans « Personnes », et le rendement à titre indicatif. Remplissez « Personnes » seulement pour corriger l&apos;estimation avec votre expérience (pour une paire de têtes, ou pour un caisson). Projecteurs : watts = consommation. Lot : nombre d&apos;appareils dans une unité de stock (ex. 6 PAR dans une valise).</p>
         <div className="divide-y divide-slate-100">
           {items.map((e) => (
-            <form key={e.id} action={saveTechEquipment.bind(null, e.id)} className="grid grid-cols-2 items-end gap-2 py-3 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.4fr)_repeat(4,5.5rem)_auto]">
-              <div className="col-span-2 min-w-0 sm:col-span-1">
-                <p className="truncate font-medium">{e.name}</p>
-                <p className="text-xs text-slate-500">{[e.brand, `${e.quantity - e.outOfService} dispo`, e.outOfService ? `${e.outOfService} en réparation` : null].filter(Boolean).join(", ")}</p>
-              </div>
-              <label className="col-span-2 text-xs text-slate-500 sm:col-span-1">Rôle
-                <select name="techRole" defaultValue={e.techRole ?? ""} className="input mt-1">
-                  <option value="">Non utilisé</option>
-                  {TECH_ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-                </select>
-              </label>
-              <label className="text-xs text-slate-500">Personnes<input name="techCapacity" type="number" min={0} inputMode="numeric" defaultValue={e.techCapacity ?? ""} className="input mt-1" /></label>
-              <label className="text-xs text-slate-500">Watts<input name="techWatts" type="number" min={0} inputMode="numeric" defaultValue={e.techWatts ?? ""} className="input mt-1" /></label>
-              <label className="text-xs text-slate-500">Canaux DMX<input name="techDmx" type="number" min={0} max={64} inputMode="numeric" defaultValue={e.techDmx ?? ""} className="input mt-1" /></label>
-              <label className="text-xs text-slate-500">Lot<input name="techUnits" type="number" min={1} inputMode="numeric" defaultValue={e.techUnits ?? ""} placeholder="1" className="input mt-1" /></label>
-              <button className="btn-secondary col-span-2 py-2 text-sm sm:col-span-1">Enregistrer</button>
-            </form>
+            <TechEquipmentRow key={e.id} save={saveTechEquipment.bind(null, e.id)} item={{ name: e.name, info: [e.brand, `${e.quantity - e.outOfService} dispo`, e.outOfService ? `${e.outOfService} en réparation` : null].filter(Boolean).join(", "), techRole: e.techRole ?? "", techSpl: e.techSpl, techCapacity: e.techCapacity, techWatts: e.techWatts, techDmx: e.techDmx, techUnits: e.techUnits }} />
           ))}
           {!items.length && <p className="py-4 text-sm text-slate-500">Aucun matériel sono ou lumière au parc.</p>}
         </div>
