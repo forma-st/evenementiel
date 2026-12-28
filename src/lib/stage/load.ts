@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { equipmentAvailability } from "@/lib/equipment";
 import { adviseGear, autoPlan, defaultRoom } from "./advise";
 import { toGear } from "./gear";
-import { cleanData, cleanVisit, parse, parsePhotos, useOf, type Analysis, type Gear, type StageData } from "./types";
+import { cleanData, cleanVisit, defaultOpts, parse, parsePhotos, useOf, type Analysis, type Gear, type StageData } from "./types";
 
 type D = { id: string; eventType: string; guests: number | null; eventStart: Date | null; eventEnd: Date | null };
 
@@ -13,9 +13,9 @@ export async function stageGear(d: D): Promise<Gear[]> {
 }
 
 export function defaults(d: D, gear: Gear[]): StageData {
-  const use = useOf(d.eventType), guests = d.guests || 100, level = guests <= 80 ? 1 : 2, room = defaultRoom(guests);
-  const g = adviseGear(gear, { use, level, guests, out: false });
-  return { v: 1, use, level, guests, out: false, room, gear: g, items: autoPlan(gear, { gear: g, room, use, ch: {} }), ch: {}, mood: 0 };
+  const use = useOf(d.eventType), guests = d.guests || 100, level = guests <= 80 ? 1 : 2, room = defaultRoom(guests), opts = defaultOpts(use);
+  const g = adviseGear(gear, { use, level, guests, out: false, opts, room });
+  return { v: 1, use, level, guests, out: false, room, gear: g, items: autoPlan(gear, { gear: g, room, use, ch: {}, opts }), ch: {}, mood: 0, opts };
 }
 
 export async function loadStage(d: D) {

@@ -54,7 +54,7 @@ export function StageEditor({ gear, data, set, undo, canUndo }: { gear: Gear[]; 
     if (i.kind === "lyre" || i.kind === "wash" || i.kind === "par") return <circle r={Math.max(i.w / 2, F * 0.55)} {...st} />;
     return <rect x={-Math.max(i.w, F * 0.8) / 2} y={-Math.max(i.d, F * 0.5) / 2} width={Math.max(i.w, F * 0.8)} height={Math.max(i.d, F * 0.5)} rx={F * 0.18} {...st} />;
   };
-  const named = (i: Item) => !["par", "lyre", "wash", "pix", "fog"].includes(i.kind);
+  const named = (i: Item) => !["par", "lyre", "wash", "pix", "fog", "retour"].includes(i.kind);
   const addable = gear.filter((g) => ROLE_KIND[g.role] && g.free * g.unit > (placed[g.id] ?? 0));
 
   return (
@@ -91,7 +91,7 @@ export function StageEditor({ gear, data, set, undo, canUndo }: { gear: Gear[]; 
             ))}
           </svg>
         </div>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">{([["top", "Têtes"], ["sub", "Caissons"], ["lyre", "Lyres"], ["wash", "Wash"], ["par", "PAR"], ["pix", "Effets"], ["fog", "Fumée"]] as [Kind, string][]).filter(([k]) => items.some((i) => i.kind === k)).map(([k, l]) => <li key={k} className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-full" style={{ background: COLOR[k] }} />{l}</li>)}<li>Lettre : groupe du Wolfmix</li></ul>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">{([["top", "Têtes"], ["sub", "Caissons"], ["lyre", "Lyres"], ["wash", "Wash"], ["par", "PAR"], ["pix", "Effets"], ["fog", "Fumée"], ["rappel", "Rappels"], ["retour", "Retours"]] as [Kind, string][]).filter(([k]) => items.some((i) => i.kind === k)).map(([k, l]) => <li key={k} className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-full" style={{ background: COLOR[k] }} />{l}</li>)}<li>Lettre : groupe du Wolfmix</li></ul>
       </div>
 
       <div className="space-y-4">

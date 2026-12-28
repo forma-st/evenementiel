@@ -8,9 +8,12 @@ export type Gear = { id: string; name: string; brand: string | null; category: s
 /** Élément posé sur le plan. x, y : centre, depuis le coin en haut à gauche (le haut = mur de la régie). */
 export type Item = { id: string; kind: Kind; name: string; eq?: string; x: number; y: number; w: number; d: number; rot: number; h?: number; group?: string; uni?: number; addr?: number };
 export type Room = { w: number; d: number; h: number };
+/** Réponses de la préparation : elles décident de la console, des micros, des retours et des rappels. */
+export type Opts = { mics: number; kind: "hf" | "fil"; live: boolean; ret: number; rap: "auto" | "oui" | "non"; lines: number; battery: boolean; hours: number };
+export const defaultOpts = (u: Use): Opts => ({ mics: u === "groupe" ? 12 : u === "conference" ? 4 : 2, kind: u === "groupe" ? "fil" : "hf", live: false, ret: u === "groupe" ? 3 : 0, rap: "auto", lines: 2, battery: false, hours: u === "dj" ? 6 : 4 });
 export type StageData = {
   v: 1; use: Use; level: number; guests: number; out: boolean; room: Room;
-  gear: Record<string, number>; items: Item[]; ch: Record<string, number>; mood: number;
+  gear: Record<string, number>; items: Item[]; ch: Record<string, number>; mood: number; opts: Opts;
 };
 export type Visit = { power: string; access: string; limits: string; smoke: "" | "ok" | "non"; notes: string };
 export type Photo = { id: string; url: string; caption: string };
@@ -33,6 +36,13 @@ export const isKind = (k: unknown): k is Kind => KINDS.includes(k as Kind);
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const counts = (v: unknown, hi: number) => Object.fromEntries(Object.entries(obj(v)).slice(0, 200).map(([k, n]) => [k.slice(0, 60), Math.round(num(n, 0, hi, 0))]).filter(([, n]) => (n as number) > 0)) as Record<string, number>;
 
+function cleanOpts(v: unknown, use: Use): Opts {
+  const r = obj(v), d = defaultOpts(use);
+  return {
+    mics: Math.round(num(r.mics, 1, 32, d.mics)), kind: r.kind === "hf" || r.kind === "fil" ? r.kind : d.kind, live: r.live === true, ret: Math.round(num(r.ret, 0, 8, d.ret)),
+    rap: r.rap === "oui" || r.rap === "non" ? r.rap : "auto", lines: Math.round(num(r.lines, 1, 9, d.lines)), battery: r.battery === true, hours: Math.round(num(r.hours, 1, 24, d.hours)),
+  };
+}
 export function cleanRoom(v: unknown, d: Room): Room {
   const r = obj(v);
   return { w: num(r.w, 3, 80, d.w), d: num(r.d, 3, 80, d.d), h: num(r.h, 2, 20, d.h) };
@@ -42,9 +52,10 @@ export function cleanRoom(v: unknown, d: Room): Room {
 export function cleanData(raw: unknown, def: StageData): StageData {
   const r = obj(raw);
   const room = cleanRoom(r.room, def.room);
+  const use = USES.some((u) => u.id === r.use) ? (r.use as Use) : def.use;
   return {
     v: 1,
-    use: USES.some((u) => u.id === r.use) ? (r.use as Use) : def.use,
+    use,
     level: Math.round(num(r.level, 0, 3, def.level)),
     guests: Math.round(num(r.guests, 1, 5000, def.guests)),
     out: typeof r.out === "boolean" ? r.out : def.out,
@@ -57,6 +68,7 @@ export function cleanData(raw: unknown, def: StageData): StageData {
     })) : def.items,
     ch: counts(r.ch, 512),
     mood: Math.round(num(r.mood, 0, 20, 0)),
+    opts: cleanOpts(r.opts, use),
   };
 }
 export function cleanVisit(v: unknown): Visit {

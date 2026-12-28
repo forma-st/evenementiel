@@ -68,7 +68,8 @@ function norm(){var t=st.type;
  Object.keys(st.dmx).forEach(function(k){if(!FX[k])delete st.dmx[k];});}
 function dance(){return st.type==="dj"||st.type==="groupe";}
 function nb(){if(st.subs==="none")return 0;if(PT)return st.nsub;return st.subs==="pio"?1:st.subs==="mix"?3:st.nsub;}
-function cap(t,s,n){if(n==null)n=nb();var sub=s==="none"?SUBS.none[1]:PT?SUBS[s][1]*Math.max(1,n):SUBS[s][1]*(n===1&&s!=="pio"?.55:1);return Math.min(TOPS[t][1],dance()?sub:9999)*(st.lieu==="dehors"?.6:1);}
+function more(){var m=st.more;return PT&&m&&m.list&&m.list.length&&dance()&&m.k===[st.tops,st.subs,st.nsub].join("|")?m:null;}
+function cap(t,s,n){if(n==null){if(more()&&t===st.tops&&s===st.subs)return Math.min(TOPS[t][1],more().sub)*(st.lieu==="dehors"?.6:1);n=nb();}var sub=s==="none"?SUBS.none[1]:PT?SUBS[s][1]*(n>=2?1.82:1):SUBS[s][1]*(n===1&&s!=="pio"?.55:1);return Math.min(TOPS[t][1],dance()?sub:9999)*(st.lieu==="dehors"?.6:1);}
 function lvl(){return st.lvl>=0?st.lvl:st.pers<=80?1:st.pers<=300?2:3;}
 function lights(){if(st.lq)return st.lq;var L=lvl(),q;if(PL){q=preset(st.type,L);if(st.lieu==="dehors")Object.keys(q).forEach(function(k){if(FX[k][4]==="fum"&&HAZE.test(FX[k][0]))delete q[k];});
   if(st.type==="dj"&&st.nuage==="oui"&&L){var h=Object.keys(FX).filter(function(k){return FX[k][4]==="fum"&&HEAVY.test(FX[k][0]);})[0];if(h)q[h]=1;}return q;}
@@ -132,13 +133,14 @@ function loads(b){var L=[],c={};function a(n,q){L.push([n,q||1]);}
  if(st.type==="dj"){a(djn());a("Ordinateur et son chargeur");}
  a(TOPS[st.tops][0],2);a("Pieds d'enceintes",2);
  if(b.sb){if(PT)a(subName(),nb());else if(st.subs==="mix"){a("Caissons Mackie Thump 15",2);a("Caisson Pioneer 15");}else a(st.subs==="s12"?(nb()===1?"Caisson 12 pouces":"Caissons Alto 12 et dB 12"):"Caisson "+(st.subs==="pio"?"Pioneer 15":"Mackie "+SUBS[st.subs][0].split(",")[0]),nb());}
+ if(more()){more().list.forEach(function(e){a(e[0],e[1]);c.XLR=(c.XLR||0)+e[1];});}
  if(st.type==="groupe"){a("Retours de scène",st.retours);a("Micros, pieds et boîtiers de direct",b.ch.length-1);}else a(st.kind==="hf"&&st.type!=="conference"?"Micros HF et récepteurs":st.kind==="serre"&&st.type!=="conference"?"Micros, dont serre-tête":"Micros",st.mics);
  if(st.type==="dj"&&st.live==="oui")a("Retour pour l'artiste");
  if(b.rap)a("Enceintes de rappel et pieds",2);
  b.steps.forEach(function(s){if(s.q)c[s.c]=(c[s.c]||0)+s.q;if(s.x)c.XLR=(c.XLR||0)+1;});
  Object.keys(c).forEach(function(k){a(k==="XLR"?"Câbles XLR, dont 2 de secours":"Câble "+k,c[k]+(k==="XLR"?2:0));});
  var q=lights(),nl=0,nd=0;Object.keys(q).forEach(function(k){if(!q[k])return;a(FX[k][0],q[k]);if(FX[k][2]){nl+=q[k];nd+=q[k];}});if(nd){a("Wolfmix et son alimentation");a("Câbles DMX, dont 2 de secours",nd+2);a("Bouchon DMX 120 ohms");}
- a("Câbles secteur",2+(b.sb?nb():0)+nl+(b.rap?2:0)+2);a("Multiprises et rallonges",3);a("Micro filaire de secours");if(st.kind!=="main"&&st.type!=="groupe")a("Jeu de piles neuves",2);a("Gaffer, lampe, adaptateurs");if(st.lieu==="dehors")a("Bâches et bonnettes anti-vent");
+ a("Câbles secteur",(more()?more().list.reduce(function(n,e){return n+e[1];},0):0)+2+(b.sb?nb():0)+nl+(b.rap?2:0)+2);a("Multiprises et rallonges",3);a("Micro filaire de secours");if(st.kind!=="main"&&st.type!=="groupe")a("Jeu de piles neuves",2);a("Gaffer, lampe, adaptateurs");if(st.lieu==="dehors")a("Bâches et bonnettes anti-vent");
  return L;}
 
 function seg(l,k,ch){return '<div class="opt"><span id="l-'+k+'">'+l+'</span><div class="seg" role="group" aria-labelledby="l-'+k+'">'+ch.map(function(c){return '<button type="button" data-a="set" data-k="'+k+'" data-v="'+c[0]+'" aria-pressed="'+(String(st[k])===String(c[0]))+'">'+esc(c[1])+'</button>';}).join("")+'</div></div>';}
@@ -158,8 +160,9 @@ function vPrep(b){var t=st.type,h="",r=cap(st.tops,st.subs)/st.pers,cl=r>=1?"ok"
  var big=Object.keys(TOPS).sort(function(a,b){return TOPS[b][1]-TOPS[a][1];})[0];
  function nm(c){return TOPS[c[0]][0]+(c[2]===3?" et les 3 caissons 15 pouces":c[2]&&dance()?" et "+c[2]+" caisson"+(c[2]>1?"s ":" ")+(c[1]==="s12"?"12 pouces":SUBS[c[1]][0]):"");}
  function vd(x){return x>=1?["ok","À l'aise"]:x>=.7?["warn","Juste"]:["bad","Trop petit"];}
+ if(!rec&&more()&&r>=1)rec=[st.tops,st.subs,nb()],rec.more=1;
  var on=rec&&rec[0]===st.tops&&(!dance()||(rec[1]===st.subs&&(rec[2]===nb())));
- h+='<div class="box stack"><h2>Mon conseil</h2><p>'+(rec?"Pour ce public, le plus léger qui tient : <b>"+esc(nm(rec))+"</b>.":"Aucune de tes configurations ne couvre ce public à elle seule. Prends les "+esc(TOPS[big][0])+(dance()?" avec le maximum de caissons, loue du renfort en grave":"")+" et ajoute des rappels.")+'</p>'+(on?'<p class="ok">C\'est ce que tu as choisi.</p>':'<button type="button" class="alt" data-a="best" data-v="'+(rec||[big,PT?(Object.keys(SUBS).filter(function(k){return k!=="none";}).sort(function(a,b){return SUBS[b][1]-SUBS[a][1];})[0]||"none"):dance()?"mix":"none",PT?2:0]).join(",")+'">Prendre cette configuration</button>')+'</div>';
+ h+='<div class="box stack"><h2>Mon conseil</h2><p>'+(rec?"Pour ce public, le plus léger qui tient : <b>"+esc(nm(rec))+(rec.more?", avec "+more().list.map(function(e){return e[1]+" × "+esc(e[0]);}).join(", "):"")+"</b>.":"Aucune de tes configurations ne couvre ce public à elle seule. Prends les "+esc(TOPS[big][0])+(dance()?" avec le maximum de caissons, loue du renfort en grave":"")+" et ajoute des rappels.")+'</p>'+(on?'<p class="ok">C\'est ce que tu as choisi.</p>':'<button type="button" class="alt" data-a="best" data-v="'+(rec||[big,PT?(Object.keys(SUBS).filter(function(k){return k!=="none";}).sort(function(a,b){return SUBS[b][1]-SUBS[a][1];})[0]||"none"):dance()?"mix":"none",PT?2:0]).join(",")+'">Prendre cette configuration</button>')+'</div>';
  h+='<div class="box stack">'+seg("Têtes","tops",Object.keys(TOPS).map(function(k){return[k,TOPS[k][0]+(PT&&STOCK[k]<2?" ("+STOCK[k]+" dispo)":"")];}));if(dance())h+=seg("Caissons","subs",Object.keys(SUBS).map(function(k){return[k,SUBS[k][0]+(PT&&k!=="none"?" ("+STOCK[k]+")":"")];}));
  if(PT&&STOCK[st.tops]<2)h+='<p class="warn">Il n\'y a que '+STOCK[st.tops]+' '+esc(TOPS[st.tops][0])+' disponible au parc (les unités en réparation sont déduites).</p>';
  var duo=dance()&&(PT?st.subs!=="none"&&maxSub()>=2:["s12","t15","t18"].indexOf(st.subs)>=0);
@@ -189,7 +192,7 @@ function vBr(b){var S=b.steps,n=S.filter(function(s){return st.plug[s.id];}).len
  var h='<div class="two stack"><div class="box stack stick">'+plan(b,all?"":c.id)+'<div class="leg">'+Object.keys(ks).map(function(q){return '<span><i style="background:var(--c-'+q+')"></i>'+KIND[q]+'</span>';}).join("")+'</div></div><div class="stack">';
  h+=all?'<div class="box stack"><h2 class="ok">Tout est branché</h2><p>Fais passer un son de chaque source, puis règle voie par voie.</p><button type="button" class="go" data-a="tab" data-v="regler">Passer aux réglages</button></div>'
  :'<div class="box stack now" style="--k:'+k+'"><p class="muted">Étape '+(ix+1)+" sur "+S.length+'</p><h2>'+esc(c.t)+'</h2>'+(c.c?'<span class="cable">'+esc(c.c)+(c.q>1?" × "+c.q:"")+'</span>':"")+'<p>'+esc(c.d)+'</p><div class="duo"><button type="button" class="alt" data-a="prev" data-v="'+ix+'"'+(ix?"":" disabled")+'>Retour</button><button type="button" class="go" data-a="plug" data-v="'+c.id+'">C\'est fait</button></div></div>';
- h+=b.notes.map(function(g){return '<p class="box sm">'+esc(g)+'</p>';}).join("");
+ h+=(more()?["En plus dans le plan : "+more().list.map(function(e){return e[1]+" × "+e[0];}).join(", ")+". Branche en XLR à la suite, depuis la sortie THRU ou LINK d'un caisson."]:[]).concat(b.notes).map(function(g){return '<p class="box sm">'+esc(g)+'</p>';}).join("");
  h+='<div class="box steps"><div class="head"><h3>Toutes les étapes</h3><span class="muted">'+n+" sur "+S.length+'</span></div>'+S.map(function(s,i){return '<button type="button" data-a="goto" data-v="'+s.id+'" class="'+(st.plug[s.id]?"done":"")+'"'+(!all&&i===ix?' aria-current="step"':"")+' style="--k:'+(s.k?"var(--c-"+s.k+")":"var(--line)")+'"><span class="num">'+(st.plug[s.id]?"✓":i+1)+'</span>'+esc(s.t)+'</button>';}).join("")+'</div></div></div>';
  $("v-brancher").innerHTML=h;}
 

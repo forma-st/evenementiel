@@ -86,7 +86,7 @@ export function InstallationApp(p: {
         <button type="button" onClick={field} disabled={leaving} className="btn-secondary min-h-[52px] shrink-0 rounded-2xl">{leaving ? "Ouverture…" : <><span className="sm:hidden">Terrain</span><span className="hidden sm:inline">Passer au terrain</span></>}</button>
       </div>
       <div id="panneau" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {tab === "formule" && <FormulaTab {...{ id: p.id, gear: p.gear, data, set, cap, catalog: p.catalog, eventType: p.eventType, canQuote: p.canQuote, reserved: p.reserved, next: () => go("visite") }} />}
+        {tab === "formule" && <FormulaTab {...{ visit, setVisit, id: p.id, gear: p.gear, data, set, cap, catalog: p.catalog, eventType: p.eventType, canQuote: p.canQuote, reserved: p.reserved, next: () => go("visite") }} />}
         {tab === "visite" && <VisitTab {...{ id: p.id, gear: p.gear, data, set, visit, setVisit, photos: p.photos, analysis: p.analysis, ai: p.ai, canUpload: p.canUpload, before: () => flush(), next: () => go("plan") }} />}
         {tab === "plan" && <PlanTab {...{ title: p.title, gear: p.gear, data, set, undo, canUndo: past.length > 0, cap }} />}
       </div>

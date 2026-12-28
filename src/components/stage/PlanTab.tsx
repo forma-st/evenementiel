@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { lightWatts, patch } from "@/lib/stage/advise";
+import { lightLines, lightWatts, patch } from "@/lib/stage/advise";
 import { LOOKS } from "@/lib/stage/looks";
 import { isLight, type Gear, type StageData } from "@/lib/stage/types";
 import { SceneView } from "./SceneView";
@@ -13,7 +13,7 @@ export function PlanTab({ title, gear, data, set, undo, canUndo }: { title: stri
   const lights = data.items.filter((i) => i.eq && isLight(i.kind));
   const eqs = [...new Set(lights.map((i) => i.eq!))].map((e) => ({ g: gear.find((x) => x.id === e), items: lights.filter((i) => i.eq === e).sort((a, b) => (a.uni ?? 9) - (b.uni ?? 9) || (a.addr ?? 999) - (b.addr ?? 999) || a.x - b.x) })).filter((x) => x.g).sort((a, b) => (a.items[0].group ?? "").localeCompare(b.items[0].group ?? ""));
   const over = lights.some((i) => (i.uni ?? 1) > 2);
-  const w = lightWatts(gear, data.gear), lines = Math.max(1, Math.ceil(w / 2500));
+  const w = lightWatts(gear, data.gear), lines = Math.max(1, lightLines(gear, data.gear).length);
   const text = () => ["Groupe\tAppareil\tN°\tSortie\tAdresse\tCanaux\tGauche (m)\tMur (m)\tHauteur (m)", ...eqs.flatMap(({ g, items }) => items.map((i, n) => [i.group, g!.name, n + 1, i.uni ?? "", i.addr ?? "", data.ch[g!.id] || g!.dmx || "", i.x, i.y, i.h ?? ""].join("\t")))].join("\n");
   return (
     <div className="space-y-6">
