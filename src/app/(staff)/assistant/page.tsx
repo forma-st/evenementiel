@@ -67,6 +67,7 @@ export default async function AssistantPage() {
             <h2 className="font-semibold text-inherit">Ce qu&apos;il sait faire</h2>
             <ul className="mt-2 list-disc space-y-1 pl-4">
               <li>Créer client, prestation et devis brouillon à partir d&apos;une phrase</li>
+              <li>Reprendre un devis, une demande ou un bon de commande joint (📎 PDF ou photo) pour tout saisir</li>
               <li>Compléter une entreprise depuis la base INSEE</li>
               <li>Faire le point : retards, relances de devis, demandes sans devis</li>
               <li>Créer, reporter ou clore vos tâches</li>

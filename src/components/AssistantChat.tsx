@@ -3,7 +3,29 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 type Action = { label: string; href: string };
-type Turn = { role: "user" | "assistant"; text: string; steps?: string[]; actions?: Action[]; error?: string; usd?: number };
+type Att = { name: string; type: string; size: number; data?: string }; // data absent après rechargement (non gardé dans le navigateur)
+type Turn = { role: "user" | "assistant"; text: string; files?: Att[]; steps?: string[]; actions?: Action[]; error?: string; usd?: number };
+
+const ACCEPT = "application/pdf,image/jpeg,image/png,image/webp,image/gif,text/plain,text/csv,.csv,.txt";
+const MAX_TOTAL = 3 * 1024 * 1024; // ≈ limite d'envoi du serveur
+const DEFAULT_ASK = "Intègre ce document dans le CRM : client, prestation et devis.";
+const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} Ko` : `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} Mo`);
+const b64 = (buf: ArrayBuffer) => { let s = ""; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode(...a.subarray(i, i + 0x8000)); return btoa(s); };
+
+/** Lit un fichier ; les photos sont réduites (2000 px, JPEG) pour rester sous la limite d'envoi. */
+async function readFile(f: File): Promise<Att> {
+  // Windows annonce souvent un CSV comme « application/vnd.ms-excel »
+  const type = /\.csv$/i.test(f.name) ? "text/csv" : /\.txt$/i.test(f.name) ? "text/plain" : f.type;
+  if (type.startsWith("image/") && type !== "image/gif" && f.size > 600 * 1024) {
+    const img = await createImageBitmap(f);
+    const k = Math.min(1, 2000 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), "image/jpeg", 0.85));
+    return { name: f.name, type: "image/jpeg", size: blob.size, data: b64(await blob.arrayBuffer()) };
+  }
+  return { name: f.name, type, size: f.size, data: b64(await f.arrayBuffer()) };
+}
 
 const KEY = "assistant-conversation";
 
@@ -37,6 +59,25 @@ export function AssistantChat({ ready, firstName }: { ready: boolean; firstName:
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [files, setFiles] = useState<Att[]>([]);
+  const [fileErr, setFileErr] = useState("");
+  const [drag, setDrag] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+
+  async function addFiles(list: FileList | File[]) {
+    setFileErr("");
+    const next = [...files];
+    for (const f of Array.from(list)) {
+      if (/\.(docx?|xlsx?|odt|ods|pages|numbers)$/i.test(f.name)) { setFileErr(`${f.name} : enregistrez-le d'abord en PDF (Fichier › Exporter en PDF).`); continue; }
+      if (!ACCEPT.split(",").some((t) => t === f.type || (t.startsWith(".") && f.name.toLowerCase().endsWith(t)))) { setFileErr(`${f.name} : format non pris en charge (PDF, photo, texte ou CSV).`); continue; }
+      try {
+        const a = await readFile(f);
+        if (next.reduce((s, x) => s + x.size, 0) + a.size > MAX_TOTAL) { setFileErr(`${f.name} : trop lourd (${kb(a.size)}), 3 Mo au total maximum.`); continue; }
+        next.push(a);
+      } catch { setFileErr(`${f.name} : lecture impossible.`); }
+    }
+    setFiles(next.slice(0, 5));
+  }
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
 
@@ -48,7 +89,8 @@ export function AssistantChat({ ready, firstName }: { ready: boolean; firstName:
   }, []);
   useEffect(() => {
     try {
-      sessionStorage.setItem(KEY, JSON.stringify(turns.slice(-30)));
+      // les fichiers ne sont pas gardés dans le navigateur : seul leur nom reste affiché
+      sessionStorage.setItem(KEY, JSON.stringify(turns.slice(-30).map((t) => (t.files ? { ...t, files: t.files.map(({ data: _d, ...f }) => f) } : t))));
     } catch {}
     end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [turns]);
@@ -56,9 +98,10 @@ export function AssistantChat({ ready, firstName }: { ready: boolean; firstName:
   const patchLast = (f: (t: Turn) => Turn) => setTurns((all) => [...all.slice(0, -1), f(all[all.length - 1])]);
 
   async function send(text: string) {
-    const msg = text.trim();
+    const msg = text.trim() || (files.length ? DEFAULT_ASK : "");
     if (!msg || busy) return;
-    const next: Turn[] = [...turns, { role: "user", text: msg }];
+    const next: Turn[] = [...turns, { role: "user", text: msg, ...(files.length ? { files } : {}) }];
+    setFiles([]); setFileErr("");
     setTurns([...next, { role: "assistant", text: "", steps: [], actions: [] }]);
     setInput("");
     setBusy(true);
@@ -66,7 +109,7 @@ export function AssistantChat({ ready, firstName }: { ready: boolean; firstName:
       const res = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next.filter((t) => !t.error || t.text).map((t) => ({ role: t.role, content: forModel(t) })) }),
+        body: JSON.stringify({ messages: next.filter((t) => !t.error || t.text).map((t) => ({ role: t.role, content: forModel(t), ...(t.files?.some((f) => f.data) ? { files: t.files.filter((f) => f.data).map((f) => ({ name: f.name, type: f.type, data: f.data })) } : {}) })) }),
       });
       if (!res.ok || !res.body) {
         const j = await res.json().catch(() => ({}));
@@ -128,7 +171,10 @@ export function AssistantChat({ ready, firstName }: { ready: boolean; firstName:
         {turns.map((t, i) =>
           t.role === "user" ? (
             <div key={i} className="flex justify-end">
-              <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-brand-600 px-4 py-2.5 text-sm text-white shadow-sm">{t.text}</div>
+              <div className="max-w-[85%] rounded-2xl rounded-br-md bg-brand-600 px-4 py-2.5 text-sm text-white shadow-sm">
+                {!!t.files?.length && <ul className="mb-1.5 space-y-0.5 text-xs text-white/85">{t.files.map((f, j) => <li key={j}>📎 {f.name} <span className="text-white/60">({kb(f.size)}{f.data ? "" : ", plus disponible : joignez-le à nouveau si besoin"})</span></li>)}</ul>}
+                <p className="whitespace-pre-wrap">{t.text}</p>
+              </div>
             </div>
           ) : (
             <div key={i} className="flex gap-3">
@@ -165,12 +211,29 @@ export function AssistantChat({ ready, firstName }: { ready: boolean; firstName:
       </div>
 
       <form
-        className="flex items-end gap-2 border-t border-[var(--glass-edge)] p-3"
+        className={`border-t border-[var(--glass-edge)] p-3 ${drag ? "bg-brand-50/70 ring-2 ring-inset ring-brand-300" : ""}`}
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
         }}
+        onDragOver={(e) => { if (ready && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDrag(true); } }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => { e.preventDefault(); setDrag(false); if (ready && e.dataTransfer.files.length) addFiles(e.dataTransfer.files); }}
       >
+        {(files.length > 0 || fileErr) && (
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            {files.map((f, i) => (
+              <span key={i} className="glass-chip inline-flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs">
+                📎 <span className="truncate">{f.name}</span> <span className="text-slate-400">{kb(f.size)}</span>
+                <button type="button" onClick={() => setFiles(files.filter((_, j) => j !== i))} aria-label={`Retirer ${f.name}`} className="ml-0.5 rounded px-1 text-slate-400 hover:text-rose-600">✕</button>
+              </span>
+            ))}
+            {fileErr && <span role="alert" className="text-xs text-rose-600">{fileErr}</span>}
+          </div>
+        )}
+        <div className="flex items-end gap-2">
+        <input ref={picker} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
+        <button type="button" onClick={() => picker.current?.click()} disabled={!ready || busy} title="Joindre un fichier (PDF, photo, texte) : devis, demande de client, bon de commande…" aria-label="Joindre un fichier" className="btn-secondary px-3 text-base">📎</button>
         <label htmlFor="assistant-input" className="sr-only">Votre demande</label>
         <textarea
           id="assistant-input"
@@ -185,13 +248,15 @@ export function AssistantChat({ ready, firstName }: { ready: boolean; firstName:
               send(input);
             }
           }}
-          placeholder={ready ? "Ex. : crée un devis pour le mariage de Julie le 12 juin, 120 invités…" : "Assistant non activé"}
+          onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); addFiles(e.clipboardData.files); } }}
+          placeholder={ready ? (files.length ? `Laissez vide pour : « ${DEFAULT_ASK} »` : "Ex. : crée un devis pour le mariage de Julie le 12 juin, 120 invités… (📎 ou glissez un PDF)") : "Assistant non activé"}
           className="input min-h-[2.75rem] flex-1 resize-none"
           maxLength={4000}
         />
-        <button type="submit" className="btn-primary" disabled={!ready || busy || !input.trim()}>
+        <button type="submit" className="btn-primary" disabled={!ready || busy || (!input.trim() && !files.length)}>
           {busy ? "…" : "Envoyer"}
         </button>
+        </div>
       </form>
     </div>
   );
